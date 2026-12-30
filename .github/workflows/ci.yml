@@ -29,7 +29,7 @@ jobs:
       - name: Syntax check all JS/MJS files
         run: |
           set -euo pipefail
-          for f in server/*.js server/*.mjs staging/phase17/*.mjs; do
+          for f in server/*.js server/*.mjs server/guard/*.js staging/phase17/*.mjs; do
             [ -f "$f" ] && node --check "$f"
           done
           echo "All JS/MJS files passed node --check"
@@ -51,6 +51,7 @@ jobs:
         run: |
           node server/test_client_endpoints.mjs
           node server/test_auth_security.mjs
+          node server/test_elsaidy_guard_phase_b.mjs
           node staging/phase17/test_p17_security_guard.mjs
 
       - name: Basic SQL migration safety lint
