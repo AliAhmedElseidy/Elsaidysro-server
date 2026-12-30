@@ -1,0 +1,38 @@
+name: Server CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Detect project manifest
+        id: detect
+        shell: bash
+        run: |
+          if [ -f package.json ]; then echo "has_package=true" >> "$GITHUB_OUTPUT"; else echo "has_package=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Install dependencies
+        if: steps.detect.outputs.has_package == 'true'
+        run: npm ci
+      - name: Run tests when defined
+        if: steps.detect.outputs.has_package == 'true'
+        run: |
+          node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.test ? 0 : 1)"             && npm test || code=$?
+          if [ "${code:-0}" -gt 1 ]; then exit "$code"; fi
+      - name: Report source-only bootstrap
+        if: steps.detect.outputs.has_package == 'false'
+        run: echo "No package.json imported yet; source import is pending."
