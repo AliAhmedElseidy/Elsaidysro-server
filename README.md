@@ -40,3 +40,7 @@ Never commit secrets, `.env`, production `config.json`, `data/accounts.json`, da
 - [Master Feature Matrix](docs/MASTER_FEATURE_MATRIX.md) (`79.0%` weighted across `50` systems)
 - [OpenSRO v1.150 Comparison](docs/OPEN-SRO_COMPARISON.md) (clean-room read-only)
 - [Known Issues](docs/KNOWN_ISSUES.md) · [Master Test Results](docs/MASTER_TEST_RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+
+## Android APK Atomic Publisher
+- `tools/publish_apk.py` & `tools/rollback_apk.py`: atomic APK install, `latest.apk` symlink swap, `releases.json` metadata backup/update, and non-destructive rollback (deployed at `/opt/jobsro-release/`).
+- Live Download Page: https://hag.elsaidy.org/download
