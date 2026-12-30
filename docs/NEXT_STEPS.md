@@ -30,3 +30,9 @@ See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_AR
 
 6. **Phase 25 Content Gap Audit COMPLETE (`READ-ONLY`):**
    - Execute **`Batch A`** (`elsaidy_s6_p25_detail_fx.pck`, `~14.5 MiB` raw / `~8–10 MiB` `e.gz`: `381` `map/detail` + `2,636` `fx/effects` + checked `61` `vfx`) in isolated staging using `content6.gd` + `e.gz` (`L6 / 1 MiB`), then **`Batch B`** (`ctf`, `survival_colosseum`, `sook_ctf`). See [PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md](reports/PHASE25_CONTENT_GAP/PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md).
+
+7. **Phase 26 + Phase 27 LIVE (`RECOVERY PASS` / `PRODUCTION PASS`):**
+   - `sro-mobile` recovered post-reboot with `pm2-root.service` enabled (`pm2 startup systemd` + `pm2 save`).
+   - Batch A (`elsaidy_s6_p25_detail_fx.pck`) + Batch B (`elsaidy_s6_p25_arenas.pck`) deployed LIVE (`manifest.json` `62fcc534...`, **`9` packs**, **`717.09 MiB` `e.gz`**, zero APK/Nginx rebuild). Rollback: `/opt/JOBSRO_STAGING/backups/phase27_prod_20261230_185056/rollback.sh`.
+   - Reports: [Phase 26](reports/PHASE26_BATCH_AB/PHASE26_BATCH_AB_IMPLEMENTATION_REPORT.md) · [Phase 27](reports/PHASE27_PRODUCTION/PHASE27_PRODUCTION_ACTIVATION_REPORT.md).
+   - Next: real-device `SM-A165F` test (including `ctf`, `survival_colosseum`, `sook_ctf`), then plan `Batch C` (`12` special maps) and `Batch D` (`1,738` `@2x` icons).
