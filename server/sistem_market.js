@@ -39,6 +39,7 @@ export function kur(ctx) {
   const memBox = new Map();      // boxId -> boxRow
   const memSilk = new Map();     // JID -> number (used only when SQL absent)
   const listingLocks = new Set(); // id currently being bought/cancelled
+  const claimLocks = new Set();   // boxId currently being claimed
   let schemaReady = false;
 
   function webBagla(w, s) { web = w; sql = s; schemaReady = false; }
@@ -360,8 +361,7 @@ export function kur(ctx) {
       expiresAt: ts + MARKET_LIST_HOURS * 3_600_000,
     };
 
-    // Escrow item out of bag immediately
-    ws.char.bag[slot] = null;
+    // Persist listing BEFORE removing from bag so a DB error can never delete the item.
     if (web && sql && (await semayiKur())) {
       await web.request()
         .input('id', sql.VarChar(32), listing.id)
@@ -386,6 +386,7 @@ export function kur(ctx) {
     } else {
       memListings.set(listing.id, listing);
     }
+    ws.char.bag[slot] = null;
 
     if (typeof envanterPayload === 'function') frame(ws, 'inv.update', envanterPayload(ws.char));
     envanterKaydet?.(ws.char);
@@ -411,53 +412,88 @@ export function kur(ctx) {
         return errMarket(ws, 'ERR_VALIDATION', 'err.market.price_changed', 'buy');
       }
 
+      const tax = Math.floor((listing.price * MARKET_TAX_PCT) / 100);
+      const payout = Math.max(0, listing.price - tax);
+      const buyerJID = Number(ws.user?.JID ?? 0);
+      const buyerCharId = Number(ws.char.id);
+      const buyerBoxId = newId('bx');
+      const sellerBoxId = newId('bx');
+      const ts = nowFn();
+
       if (listing.currency === 'gold') {
         const curGold = Math.round(Number(ws.char.gold ?? 0));
         if (curGold < listing.price) return errMarket(ws, 'ERR_NO_GOLD', 'err.market.no_gold', 'buy');
-        ws.char.gold = curGold - listing.price;
-      } else {
-        const ok = await debitSilk(Number(ws.user?.JID ?? 0), listing.price);
-        if (!ok) return errMarket(ws, 'ERR_NO_JADE', 'err.market.no_silk', 'buy');
       }
 
-      // Close listing atomically
       if (web && sql && (await semayiKur())) {
-        const r = await web.request().input('id', sql.VarChar(32), id).query(`
-          UPDATE dbo.WebMarketListing
-          SET Status = 'sold', ClosedAt = SYSUTCDATETIME()
-          WHERE ListingID = @id AND Status = 'active';
-          SELECT @@ROWCOUNT AS affected;
-        `);
-        if (Number(r.recordset?.[0]?.affected ?? 0) !== 1) {
-          // Refund buyer immediately
-          if (listing.currency === 'gold') ws.char.gold += listing.price;
-          else await creditSilk(Number(ws.user?.JID ?? 0), listing.price);
-          return errMarket(ws, 'ERR_NOT_FOUND', 'err.market.not_found', 'buy');
+        // SINGLE ATOMIC SQL TRANSACTION: Silk debit + listing close + buyer box + seller payout box
+        const tx = new sql.Transaction(web);
+        await tx.begin();
+        try {
+          if (listing.currency === 'silk') {
+            const deb = await new sql.Request(tx)
+              .input('j', sql.Int, buyerJID)
+              .input('a', sql.BigInt, String(listing.price))
+              .query(`
+                UPDATE dbo.WebWallet
+                SET jadeUnits = jadeUnits - @a, updatedAt = GETDATE()
+                WHERE JID = @j AND jadeUnits >= @a;
+                SELECT @@ROWCOUNT AS affected;
+              `);
+            if (Number(deb.recordset?.[0]?.affected ?? 0) !== 1) {
+              await tx.rollback();
+              return errMarket(ws, 'ERR_NO_JADE', 'err.market.no_silk', 'buy');
+            }
+          }
+          const cls = await new sql.Request(tx)
+            .input('id', sql.VarChar(32), id)
+            .query(`
+              UPDATE dbo.WebMarketListing
+              SET Status = 'sold', ClosedAt = SYSUTCDATETIME()
+              WHERE ListingID = @id AND Status = 'active';
+              SELECT @@ROWCOUNT AS affected;
+            `);
+          if (Number(cls.recordset?.[0]?.affected ?? 0) !== 1) {
+            await tx.rollback();
+            return errMarket(ws, 'ERR_NOT_FOUND', 'err.market.not_found', 'buy');
+          }
+          await new sql.Request(tx)
+            .input('id', sql.VarChar(32), buyerBoxId)
+            .input('oj', sql.Int, buyerJID).input('oc', sql.Int, buyerCharId)
+            .input('k', sql.VarChar(16), 'item').input('cur', sql.VarChar(8), null)
+            .input('amt', sql.BigInt, '0').input('sj', sql.NVarChar(sql.MAX), JSON.stringify(listing.stack))
+            .input('rsn', sql.NVarChar(80), 'purchased').input('rdy', sql.DateTime2, new Date(ts))
+            .query(`
+              INSERT INTO dbo.WebMarketBox (BoxID, OwnerJID, OwnerCharID, Kind, Currency, Amount, StackJson, Reason, ReadyAt)
+              VALUES (@id, @oj, @oc, @k, @cur, @amt, @sj, @rsn, @rdy)
+            `);
+          await new sql.Request(tx)
+            .input('id', sql.VarChar(32), sellerBoxId)
+            .input('oj', sql.Int, listing.sellerJID).input('oc', sql.Int, listing.sellerCharId)
+            .input('k', sql.VarChar(16), 'currency').input('cur', sql.VarChar(8), listing.currency)
+            .input('amt', sql.BigInt, String(payout)).input('sj', sql.NVarChar(sql.MAX), null)
+            .input('rsn', sql.NVarChar(80), 'sale_proceeds').input('rdy', sql.DateTime2, new Date(ts))
+            .query(`
+              INSERT INTO dbo.WebMarketBox (BoxID, OwnerJID, OwnerCharID, Kind, Currency, Amount, StackJson, Reason, ReadyAt)
+              VALUES (@id, @oj, @oc, @k, @cur, @amt, @sj, @rsn, @rdy)
+            `);
+          await tx.commit();
+        } catch (e) {
+          try { await tx.rollback(); } catch { /* ignore */ }
+          throw e;
         }
+        if (listing.currency === 'gold') ws.char.gold = Math.round(Number(ws.char.gold ?? 0)) - listing.price;
       } else {
+        if (listing.currency === 'gold') {
+          ws.char.gold = Math.round(Number(ws.char.gold ?? 0)) - listing.price;
+        } else {
+          const ok = await debitSilk(buyerJID, listing.price);
+          if (!ok) return errMarket(ws, 'ERR_NO_JADE', 'err.market.no_silk', 'buy');
+        }
         listing.status = 'sold';
+        await createBoxRow({ ownerJID: buyerJID, ownerCharId: buyerCharId, kind: 'item', item: listing.stack, reason: 'purchased', readyAt: ts });
+        await createBoxRow({ ownerJID: listing.sellerJID, ownerCharId: listing.sellerCharId, kind: 'currency', currency: listing.currency, amount: payout, reason: 'sale_proceeds', readyAt: ts });
       }
-
-      const tax = Math.floor((listing.price * MARKET_TAX_PCT) / 100);
-      const payout = Math.max(0, listing.price - tax);
-
-      await createBoxRow({
-        ownerJID: Number(ws.user?.JID ?? 0),
-        ownerCharId: Number(ws.char.id),
-        kind: 'item',
-        item: listing.stack,
-        reason: 'purchased',
-        readyAt: nowFn(),
-      });
-      await createBoxRow({
-        ownerJID: listing.sellerJID,
-        ownerCharId: listing.sellerCharId,
-        kind: 'currency',
-        currency: listing.currency,
-        amount: payout,
-        reason: 'sale_proceeds',
-        readyAt: nowFn(),
-      });
 
       if (typeof envanterPayload === 'function') frame(ws, 'inv.update', envanterPayload(ws.char));
       envanterKaydet?.(ws.char);
@@ -477,23 +513,43 @@ export function kur(ctx) {
       const listing = (await loadActiveListings()).find((l) => l.id === id && l.sellerCharId === cid);
       if (!listing) return errMarket(ws, 'ERR_NOT_FOUND', 'err.market.not_found', 'cancel');
 
+      const readyAt = nowFn() + MARKET_CANCEL_HOLD_MIN * 60_000;
       if (web && sql && (await semayiKur())) {
-        await web.request().input('id', sql.VarChar(32), id).query(`
-          UPDATE dbo.WebMarketListing SET Status = 'cancelled', ClosedAt = SYSUTCDATETIME()
-          WHERE ListingID = @id AND Status = 'active'
-        `);
+        // Atomic cancel + return-box creation (prevents seller getting item + sale payout!)
+        const tx = new sql.Transaction(web);
+        await tx.begin();
+        try {
+          const cls = await new sql.Request(tx).input('id', sql.VarChar(32), id).query(`
+            UPDATE dbo.WebMarketListing SET Status = 'cancelled', ClosedAt = SYSUTCDATETIME()
+            WHERE ListingID = @id AND Status = 'active';
+            SELECT @@ROWCOUNT AS affected;
+          `);
+          if (Number(cls.recordset?.[0]?.affected ?? 0) !== 1) {
+            await tx.rollback();
+            return errMarket(ws, 'ERR_NOT_FOUND', 'err.market.not_found', 'cancel');
+          }
+          await new sql.Request(tx)
+            .input('id', sql.VarChar(32), newId('bx'))
+            .input('oj', sql.Int, listing.sellerJID).input('oc', sql.Int, cid)
+            .input('k', sql.VarChar(16), 'item').input('cur', sql.VarChar(8), null)
+            .input('amt', sql.BigInt, '0').input('sj', sql.NVarChar(sql.MAX), JSON.stringify(listing.stack))
+            .input('rsn', sql.NVarChar(80), 'cancelled').input('rdy', sql.DateTime2, new Date(readyAt))
+            .query(`
+              INSERT INTO dbo.WebMarketBox (BoxID, OwnerJID, OwnerCharID, Kind, Currency, Amount, StackJson, Reason, ReadyAt)
+              VALUES (@id, @oj, @oc, @k, @cur, @amt, @sj, @rsn, @rdy)
+            `);
+          await tx.commit();
+        } catch (e) {
+          try { await tx.rollback(); } catch { /* ignore */ }
+          throw e;
+        }
       } else {
         listing.status = 'cancelled';
+        await createBoxRow({
+          ownerJID: listing.sellerJID, ownerCharId: cid, kind: 'item',
+          item: listing.stack, reason: 'cancelled', readyAt,
+        });
       }
-
-      await createBoxRow({
-        ownerJID: listing.sellerJID,
-        ownerCharId: cid,
-        kind: 'item',
-        item: listing.stack,
-        reason: 'cancelled',
-        readyAt: nowFn() + MARKET_CANCEL_HOLD_MIN * 60_000,
-      });
       frame(ws, 'market.result', { ok: true, op: 'cancel', id, key: 'sys.market.cancelled' });
     } finally {
       listingLocks.delete(id);
@@ -502,12 +558,17 @@ export function kur(ctx) {
 
   async function markBoxClaimed(boxId) {
     if (web && sql && (await semayiKur())) {
-      await web.request().input('id', sql.VarChar(32), boxId)
-        .query('UPDATE dbo.WebMarketBox SET ClaimedAt = SYSUTCDATETIME() WHERE BoxID = @id AND ClaimedAt IS NULL');
-      return;
+      const r = await web.request().input('id', sql.VarChar(32), boxId).query(`
+        UPDATE dbo.WebMarketBox SET ClaimedAt = SYSUTCDATETIME()
+        WHERE BoxID = @id AND ClaimedAt IS NULL;
+        SELECT @@ROWCOUNT AS affected;
+      `);
+      return Number(r.recordset?.[0]?.affected ?? 0) === 1;
     }
     const b = memBox.get(boxId);
-    if (b) b.claimedAt = nowFn();
+    if (!b || b.claimedAt) return false;
+    b.claimedAt = nowFn();
+    return true;
   }
 
   async function handleClaim(ws, d) {
@@ -521,30 +582,38 @@ export function kur(ctx) {
     const ts = nowFn();
     let claimed = 0;
     for (const b of targets) {
-      if (b.readyAt > ts) continue;
-      if (b.kind === 'item' && b.item) {
-        if (!Array.isArray(ws.char.bag)) continue;
-        const empty = ws.char.bag.findIndex((s) => !s);
-        if (empty < 0) {
-          if (!all) return errMarket(ws, 'ERR_BAG_FULL', 'err.market.bag_full', 'claim');
-          continue;
-        }
-        ws.char.bag[empty] = JSON.parse(JSON.stringify(b.item));
-        await markBoxClaimed(b.id);
-        claimed++;
-      } else if (b.kind === 'currency' && b.amount > 0) {
-        if (b.currency === 'gold') {
-          const next = Math.round(Number(ws.char.gold ?? 0)) + b.amount;
-          if (next > GOLD_CAP) {
-            if (!all) return errMarket(ws, 'ERR_VALIDATION', 'err.gold_cap', 'claim');
+      if (b.readyAt > ts || claimLocks.has(b.id)) continue;
+      claimLocks.add(b.id);
+      try {
+        if (b.kind === 'item' && b.item) {
+          if (!Array.isArray(ws.char.bag)) continue;
+          const empty = ws.char.bag.findIndex((s) => !s);
+          if (empty < 0) {
+            if (!all) return errMarket(ws, 'ERR_BAG_FULL', 'err.market.bag_full', 'claim');
             continue;
           }
-          ws.char.gold = next;
-        } else if (b.currency === 'silk') {
-          await creditSilk(Number(ws.user?.JID ?? 0), b.amount);
+          // Atomic claim check FIRST prevents double-delivery
+          if (!(await markBoxClaimed(b.id))) continue;
+          ws.char.bag[empty] = JSON.parse(JSON.stringify(b.item));
+          claimed++;
+        } else if (b.kind === 'currency' && b.amount > 0) {
+          if (b.currency === 'gold') {
+            const next = Math.round(Number(ws.char.gold ?? 0)) + b.amount;
+            if (next > GOLD_CAP) {
+              if (!all) return errMarket(ws, 'ERR_VALIDATION', 'err.gold_cap', 'claim');
+              continue;
+            }
+            if (!(await markBoxClaimed(b.id))) continue;
+            ws.char.gold = next;
+            claimed++;
+          } else if (b.currency === 'silk') {
+            if (!(await markBoxClaimed(b.id))) continue;
+            await creditSilk(Number(ws.user?.JID ?? 0), b.amount);
+            claimed++;
+          }
         }
-        await markBoxClaimed(b.id);
-        claimed++;
+      } finally {
+        claimLocks.delete(b.id);
       }
     }
 
