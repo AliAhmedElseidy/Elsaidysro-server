@@ -18,7 +18,7 @@ Status legend:
 | **Movement & Nav** | Server-owned `bacak` movement, colliders, water, slopes | `bacak.js`, `nav.js`, `terrain.js`, `server.js` | `LIVE` | Authoritative pathing, `boundsU` clamp, CC/stall locks. |
 | **Movement & Nav** | `trace.start/stop` & `autowalk.start/stop` | `sistem_opensro_parity.js`, `follow.gd`, `autowalk.gd` | `REPO_READY` | Server-validated target & clamped `bacakKur` autowalk. |
 | **Combat & PvP** | PVE auto-attack, skills, buffs, imbues, death, respawn | `gameloop.js`, `combat.js`, `sistem_beceri.js`, `sistem_yerinde-dirilis.js` | `LIVE` | Shared `combat.hasarCekirdegi()`. |
-| **Combat & PvP** | PvP Cape & 1v1 Duel | `sistem_pvp.js` | `PARTIAL` | Works; Phase C security/parity task planned to route through `combat.hesaplaPvpHasari()` with real skill/MP/CD/`safeUntil`/cape-CD checks (see `docs/security/PVP_DAMAGE_DECISION.md`). |
+| **Combat & PvP** | PvP Cape & 1v1 Duel | `sistem_pvp.js`, `combat.js` | `REPO_READY` | Routed through `combat.hesaplaPvpHasari()` (`playerVsPlayer: 50%`), enforces `knownSkills`/MP/CD/`safeUntil`/busy-locks/cape-CD/duel-CD/revive-CD. |
 | **Combat & PvP** | Open-world PK / Murderer state | — | `GAP` | Needs karma/murderer penalty design + Godot client UI review. |
 | **Monsters & Quests** | Spawning, AI roaming, aggro, drops, EXP, uniques | `gameloop.js`, `gezinme.js`, `sistem_dirilis-unique.js` | `LIVE` | 64 unique nest separation + live timers; DPS meter overlay future batch. |
 | **Monsters & Quests** | Quests (accept/progress/abandon/claim) | `sistem_gorev.js` | `LIVE` | Persisted in `SRO_WEB_GAME` + live kill hook. |

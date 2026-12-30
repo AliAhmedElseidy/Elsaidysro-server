@@ -45,10 +45,18 @@ function isInsideTownSafeArea(zoneId, x, z, worldData) {
   return false;
 }
 
-export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, log }) {
+export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, log }) {
   const pendingDuels = new Map(); // targetEntityId -> { fromWs, exp }
   const activeDuels = new Map();  // entityId -> { oppWs, startAt, endAt }
   const lastSwingMs = new Map();  // entityId -> ms
+  const lastCapeMs = new Map();   // entityId -> ms
+  const lastDuelReqMs = new Map();// entityId -> ms
+  const lastReviveMs = new Map(); // entityId -> ms
+  const lastSkillCdMs = new Map();// `${entityId}:${skillId}` -> readyAtMs
+
+  const CAPE_SWITCH_CD_MS = 5000;
+  const DUEL_REQ_CD_MS = 3000;
+  const REVIVE_HERE_CD_MS = 10_000;
 
   function findPlayerWs(zoneId, entityId) {
     const idNum = Number(entityId);
@@ -124,6 +132,16 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   }
 
   function executePvpHit(srcWs, dstWs, skillId = null) {
+    const now = Date.now();
+    // Spawn protection & busy locks (closes Phase A audit gaps)
+    if ((srcWs.char?.safeUntil ?? 0) > now || (dstWs.char?.safeUntil ?? 0) > now) {
+      frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.spawn.protected' });
+      return true;
+    }
+    if (srcWs.tezgahAcik || srcWs.ticaretAktif) {
+      frame(srcWs, 'err', { code: 'ERR_BUSY', key: 'err.busy.stall_open' });
+      return true;
+    }
     const check = canPvpHit(srcWs, dstWs);
     if (!check.ok) {
       if (check.reason === 'safe_zone') frame(srcWs, 'sys.notice', { text: 'PvP is disabled inside Town Safe Zone.' });
@@ -132,28 +150,72 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       return true;
     }
 
-    const now = Date.now();
+    // Validate skillId ownership, mana, and real cooldown (never grant fake 1.45x bonus!)
+    let validatedSkill = null;
+    if (skillId !== null && skillId !== undefined && String(skillId) !== '') {
+      const sid = String(skillId);
+      const known = new Set(Array.isArray(srcWs.char?.knownSkills) ? srcWs.char.knownSkills.map(String) : []);
+      if (!known.has(sid)) {
+        frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.skill.unknown' });
+        return true;
+      }
+      if (typeof getSkillDef === 'function') {
+        validatedSkill = getSkillDef(sid) ?? null;
+        if (!validatedSkill) {
+          frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.skill.unknown' });
+          return true;
+        }
+        const mpCost = Math.max(0, Number(validatedSkill.mpCost ?? 0));
+        if (Number(srcWs.char?.mp ?? 0) < mpCost) {
+          frame(srcWs, 'err', { code: 'ERR_NO_MP', key: 'err.skill.no_mp' });
+          return true;
+        }
+        const cdKey = `${srcWs.entityId}:${sid}`;
+        if ((lastSkillCdMs.get(cdKey) ?? 0) > now) {
+          frame(srcWs, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
+          return true;
+        }
+        const reuseMs = Math.max(450, Number(validatedSkill.cooldownMs ?? validatedSkill.reuseMs ?? 1500));
+        lastSkillCdMs.set(cdKey, now + reuseMs);
+        if (mpCost > 0) srcWs.char.mp = Math.max(0, Math.round(Number(srcWs.char.mp) - mpCost));
+      } else {
+        validatedSkill = { id: sid };
+      }
+    }
+
     const prev = lastSwingMs.get(srcWs.entityId) ?? 0;
-    const minCd = skillId ? 450 : 750;
+    const minCd = validatedSkill ? 450 : 750;
     if (now - prev < minCd) return true;
     lastSwingMs.set(srcWs.entityId, now);
 
     const dx = (dstWs.char.x ?? 0) - (srcWs.char.x ?? 0);
     const dz = (dstWs.char.z ?? 0) - (srcWs.char.z ?? 0);
-    const maxRange = skillId ? 20 : 6.5;
+    const maxRange = validatedSkill ? Math.min(25, Math.max(6.5, Number(validatedSkill.rangeU ?? 20))) : 6.5;
     if (dx * dx + dz * dz > maxRange * maxRange) return true;
 
-    const aLv = Math.max(1, Number(srcWs.char.level ?? 1));
-    const dLv = Math.max(1, Number(dstWs.char.level ?? 1));
-    const aAtk = Math.max(25, Number(srcWs.char.str ?? 20) * 1.4 + Number(srcWs.char.int ?? 20) * 0.9 + aLv * 5);
-    const dDef = Math.max(15, Number(dstWs.char.str ?? 20) * 0.45 + Number(dstWs.char.int ?? 20) * 0.45 + dLv * 2.5);
-    const skillMult = skillId ? 1.45 : 1.0;
-    const variance = 0.88 + Math.random() * 0.24;
-    const crit = Math.random() < 0.14;
-    const blocked = !crit && Math.random() < 0.12;
-    let dmg = Math.max(12, Math.round((aAtk - dDef * 0.38) * skillMult * variance));
-    if (crit) dmg = Math.round(dmg * 1.85);
-    if (blocked) dmg = Math.round(dmg * 0.45);
+    const combat = getCombat?.();
+    let dmg, crit, blocked;
+    if (combat?.hesaplaPvpHasari) {
+      const res = combat.hesaplaPvpHasari(srcWs.char, dstWs.char, {
+        katsayiPct: validatedSkill ? Number(validatedSkill.coeffPct ?? validatedSkill.coefficientPct ?? 120) : undefined,
+        buyusel: validatedSkill?.school ? validatedSkill.school === 'mag' : undefined,
+      });
+      dmg = res.hasar;
+      crit = res.kritik;
+      blocked = res.blok;
+    } else {
+      const aLv = Math.max(1, Number(srcWs.char.level ?? 1));
+      const dLv = Math.max(1, Number(dstWs.char.level ?? 1));
+      const aAtk = Math.max(25, Number(srcWs.char.str ?? 20) * 1.4 + Number(srcWs.char.int ?? 20) * 0.9 + aLv * 5);
+      const dDef = Math.max(15, Number(dstWs.char.str ?? 20) * 0.45 + Number(dstWs.char.int ?? 20) * 0.45 + dLv * 2.5);
+      const skillMult = validatedSkill ? 1.25 : 1.0;
+      const variance = 0.88 + Math.random() * 0.24;
+      crit = Math.random() < 0.14;
+      blocked = !crit && Math.random() < 0.12;
+      dmg = Math.max(12, Math.round((aAtk - dDef * 0.38) * skillMult * variance));
+      if (crit) dmg = Math.round(dmg * 1.85);
+      if (blocked) dmg = Math.round(dmg * 0.45);
+    }
 
     const dstMM = maxHpMp(dstWs.char);
     const srcMM = maxHpMp(srcWs.char);
@@ -228,6 +290,12 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   }
 
   function applyCape(ws, rawCape) {
+    const now = Date.now();
+    if (now - (lastCapeMs.get(ws.entityId) ?? 0) < CAPE_SWITCH_CD_MS) {
+      frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
+      return;
+    }
+    lastCapeMs.set(ws.entityId, now);
     const cape = normCape(rawCape);
     const on = cape !== 'none';
     ws.char.pvpCape = on ? cape : 'none';
@@ -279,6 +347,12 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
         const mm = maxHpMp(ws.char);
         ws.char.dead = false;
         if (choice === 'here') {
+          const now = Date.now();
+          if (now - (lastReviveMs.get(ws.entityId) ?? 0) < REVIVE_HERE_CD_MS) {
+            frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
+            return true;
+          }
+          lastReviveMs.set(ws.entityId, now);
           ws.char.hp = Math.max(1, Math.round(mm.maxHp * 0.3));
           ws.char.mp = Math.max(1, Math.round(mm.maxMp * 0.3));
         } else {
@@ -299,6 +373,12 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
         return true;
       }
       case 'duel.request': {
+        const now = Date.now();
+        if (now - (lastDuelReqMs.get(ws.entityId) ?? 0) < DUEL_REQ_CD_MS) {
+          frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
+          return true;
+        }
+        lastDuelReqMs.set(ws.entityId, now);
         const tgt = findPlayerWs(ws.zoneId, d?.targetId);
         if (!tgt || tgt === ws) {
           frame(ws, 'sys.notice', { text: 'Player not found nearby.' });

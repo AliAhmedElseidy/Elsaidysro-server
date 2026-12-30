@@ -936,6 +936,57 @@ export class Combat {
   }
 
   /**
+   * Server-authoritative PvP hit calculation backed by hasarCekirdegi().
+   * Respects real gear, +plus, armor defense, absorb, blockRatio, parryRatio,
+   * critRating, mastery, and damageScale.playerVsPlayer.
+   */
+  hesaplaPvpHasari(saldiran, hedef, opts = {}) {
+    const c = this.cfg;
+    const sd = saldiran?.derived ?? this.turetilmis(saldiran ?? {});
+    const dd = hedef?.derived ?? this.turetilmis(hedef ?? {});
+    const sLv = Math.max(1, Number(saldiran?.level ?? 1));
+    const hLv = Math.max(1, Number(hedef?.level ?? 1));
+
+    const blocked = opts.forceBlock !== undefined ? Boolean(opts.forceBlock) : this.blokAtildi(hedef);
+    if (blocked) return { hasar: 0, kritik: false, blok: true, kacti: false, buyusel: false };
+
+    const taban = this.tabanSaldiri(saldiran);
+    const buyusel = opts.buyusel !== undefined ? Boolean(opts.buyusel) : taban?.school === 'mag';
+    const t = opts.rollT !== undefined ? Number(opts.rollT) : this.#rulo(sd.hitRatio, dd.parryRatio);
+    const kritikSans = Math.min(c.crit.capPct, (sd.critRating ?? 0) * c.crit.pctPerRating) / 100;
+    const kritik = opts.forceCrit !== undefined ? Boolean(opts.forceCrit) : (kritikSans > 0 && Math.random() < kritikSans);
+
+    const katsayiPct = Number.isFinite(Number(opts.katsayiPct)) ? Number(opts.katsayiPct) : (taban?.coefficientPct ?? 100);
+    const olcekPct = Number.isFinite(Number(opts.olcekPct)) ? Number(opts.olcekPct) : this.hasarOlcegi('player', 'player');
+
+    let hasar = this.hasarCekirdegi({
+      alt: buyusel ? sd.magAtkMin : sd.physAtkMin,
+      ust: buyusel ? sd.magAtkMax : sd.physAtkMax,
+      t,
+      katsayiPct,
+      flatMin: Number(opts.flatMin ?? taban?.flatMin ?? 0),
+      flatMax: Number(opts.flatMax ?? taban?.flatMax ?? 0),
+      katsayiSavunmaSonrasi: true,
+      ustalikPct: this.ustalikYuzdesi(saldiran, taban),
+      dengePct: buyusel ? sd.magBalancePct : sd.physBalancePct,
+      tabanCarpani: this.#seviyeCarpani(
+        sLv,
+        buyusel ? (c.mult.magAnchors ?? c.mult.physAnchors) : c.mult.physAnchors
+      ),
+      savunma: buyusel ? (dd.magDef ?? hLv * 2) : (dd.physDef ?? hLv * 2),
+      seviyeFarki: this.#seviyeFarkiCarpani(sLv, hLv),
+      kritik,
+      buyusel,
+      olcekPct,
+    });
+
+    const absorb = Math.max(0, Math.min(95, Number(buyusel ? dd.magAbsorb : dd.physAbsorb) || 0));
+    if (absorb > 0) hasar = Math.max(c.minDamage, Math.floor(hasar * (1 - absorb / 100)));
+
+    return { hasar, kritik, blok: false, kacti: false, buyusel, olcekPct, absorb };
+  }
+
+  /**
    * Canavarin etkin saldiri OKULU. gameloop'un combat.monsterAction'da
    * gonderdigi `school` alani ile hasar hesabinin okulu AYNI kaynaktan cikmali,
    * yoksa 58 mob buyu efekti oynatip fiziksel savunmaya carpar.

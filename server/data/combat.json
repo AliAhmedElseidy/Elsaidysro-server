@@ -165,7 +165,7 @@
     },
     "damageScale": {
       "$comment": "HAND-OWNED custom-kept tuning seam — the global outcome matrix, in percent (100 = identity and a provable no-op). Applied once in applyDamage to every rolled hit's components; the base/imbue display split always sums to the applied total. Source kinds: player | monster | pet (growth pets AND hawk strikes count as pet). Does NOT touch burn/poison/blooding ticks, true damage (reflect, drains, Pain Quota slices), or heals. playerVsPet/monsterVsMonster/petVsPet are currently unreachable — kept for uniformity.",
-      "playerVsPlayer": 100,
+      "playerVsPlayer": 50,
       "playerVsMonster": 100,
       "playerVsPet": 100,
       "monsterVsPlayer": 80,
