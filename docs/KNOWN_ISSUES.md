@@ -62,3 +62,17 @@
 - **`P2` CLOSED:** `onDisconnect` leaked cooldown/combat maps and failed to broadcast `pvp.cape { on: false }`; `executePvpHit` & duel handlers hardcoded `Date.now()` instead of injected `nowFn()`. Both fixed.
 - **Note (`UNKNOWN`):** Exact vSRO 1.188 lore faction names for the 5 Cape colours and exact vSRO post-hit combat lock duration are **`UNKNOWN`** from available APK v9 / local references.
 - **Latest Phase 30 rollback:** `/opt/JOBSRO_STAGING/backups/phase30_pvp_cape_20261230_225001/rollback.sh` (`chmod 700`)
+
+## Phase 31 — Open-World PK & Karma (`LIVE` server-side, 2026-12-30 UTC)
+- **`P1` PARTIAL → Server Core CLOSED:** Added `server/pk_store.js` (`SRO_WEB_GAME.dbo.WebCharPK` mirroring vSRO 1.188 `DailyPK`/`TotalPK`/`PKPenaltyPoint`/`PenaltyForfeit`), Open-World PK toggle (`pvp.pk.on`/`off`/`state`/`snapshot`/`update`), murderer status (`penaltyPoint > 0`), self-defense aggressor window (`30s`), UTC daily rollover, safe-zone (`err.pvp.town`) & level (`err.pvp.level` / `err.pvp.target_protected`) gates, player/monster death relief hooks, full priority compatibility with Duel/Arena/Job/Cape, and murderer restriction hooks (`err.pvp.murderer_portal`, `err.pvp.murderer_stall`, `err.autowalk.murderer`).
+- **Explicit `UNKNOWN` vSRO 1.188 Constants (NOT fabricated; configurable server policies used):**
+  - Exact vSRO 1.188 `PKPenaltyPoint` gain per kill (`pkPenaltyPerKill = 1000` policy)
+  - Exact vSRO 1.188 minimum PK level (`pkMinLevel = 20` policy; OpenSRO v1.150 uses death-protected level `10`)
+  - Exact vSRO 1.188 death relief values (`200` player / `600` monster policy)
+  - Exact vSRO 1.188 murderer item death-drop % & HP drain rate (**disabled by default** for player safety!)
+  - Exact vSRO 1.188 self-defense window (`30s` policy) & switch/combat locks (`5s`/`10s` policy)
+- **Open Client / DB Notes:**
+  - `APK v9` has `err.pvp.murderer_*`, `err.autowalk.murderer`, and `name_colours.gd:26` `PK_PURPLE = #FF58FE` **already**, but lacks a PK toggle button, `pvp.pk.*` listener, and `name_colour()` murderer branch — requires future `APK v10`.
+  - `SRO_VT_SHARD.dbo._EditCharPK` contains `WebDeleteCharacter` body on this DB instance — left **untouched**; `pk_store.js` uses `SRO_WEB_GAME.dbo.WebCharPK` instead.
+  - Transport summon restriction key (`err.pvp.murderer_transport`) is mapped in `APK v9`; `ctx.isMurderer(ws)` is exposed for transport wiring when needed.
+- **Latest Phase 31 rollback:** `/opt/JOBSRO_STAGING/backups/phase31_pk_karma_20261230_230043/rollback.sh` (`chmod 700`)

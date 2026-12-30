@@ -610,6 +610,7 @@ export function kur(ctx) {
       if (mevcut) return yanlis(ws, 'ERR_STALL_STATE');      // zaten acik
     }
     if (ch.dead) return yanlis(ws, 'ERR_STALL_STATE');
+    if (!guncelleme && ctx.isMurderer?.(ws)) return yanlis(ws, 'ERR_BUSY', 'err.pvp.murderer_stall');
     if (!sehirdeMi(GUVENLI, ws.zoneId, ch.x, ch.z)) return yanlis(ws, 'ERR_STALL_ZONE');
 
     let govde;

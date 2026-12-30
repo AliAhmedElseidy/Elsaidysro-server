@@ -51,6 +51,7 @@ import { girisAkisi, batchZarfi, envClockKare, GUN_HIZI } from './giris.js';
 import { kurBolgeGecisi } from './bolge.js';
 import { createKalicilik } from './kalicilik.js';
 import { createPvpSystem } from './sistem_pvp.js';
+import { createPkStore } from './pk_store.js';
 import * as esya from './esya.js';
 
 
@@ -796,6 +797,8 @@ async function initSql() {
        Detay ve neden _Inventory kullanilmadigi: kalicilik.js basligi. */
     KALICI = createKalicilik({ web: WEBPOOL, sql, log, bagSlots: GCFG.bagSlots });
     await KALICI.tabloKur();
+    PK_STORE.bindWeb(WEBPOOL, sql);
+    await PK_STORE.ensureSchema();
 
     /* Havuz hazir: modulleri TAZE ctx ile yeniden kur (artik web dolu).
        Bazi moduller ayrica webBagla(pool) sunuyor - once onu dene ki
@@ -2129,7 +2132,9 @@ wss.on('error', (e) => {
   else log('ws sunucu hatasi:', metin);
 });
 const zones = new Map();  // zoneId -> Set(client)
+const PK_STORE = createPkStore({ log });
 const PVP = createPvpSystem({
+  pkStore: PK_STORE,
   frame,
   broadcast,
   zones,
@@ -2604,6 +2609,7 @@ function sistemCtx() {
        olmadan sistem_donus-isinlanma capraz hedefleri REDDEDIYORDU ve
        `zone.transfer` (132) hic uretilmiyordu. true/false doner. */
     bolgeGecisi,
+    isMurderer: (ws) => Boolean(PVP?.isMurderer?.(ws)),
     /* ORTAK err/sys.notice URETICISI - bkz. "ORTAK BILDIRIM" blogu.
        Moduller kendi yerel hata()'larini kademeli olarak buna devredebilir:
            const { hata: ortakHata } = ctx;
@@ -2771,6 +2777,7 @@ function girisKareleriniYolla(ws, etiket = 'giris') {
       carrierSlotsMax: GCFG.carrier?.baseSlots,
       log,
     });
+    try { PVP?.onZoneChange?.(ws); } catch { /* ignore */ }
     log(`${etiket} kareleri: ${yollanan.tekil.join(', ')} + batch[${yollanan.toplu.join(', ')}]`);
     return yollanan;
   } catch (e) {
@@ -3110,6 +3117,7 @@ async function dunyayaAl(ws, tk, ch, surdurme = false) {
      NOT: buradaki `zone.ready` SENTETIK - istemci o mesaji HIC gondermiyor
      (27 MB'lik pakette send(`zone.ready`) sifir adet), ama moduller giris
      kurulumlarini ona baglamis; sunucu uretmezse hicbiri calismiyordu. */
+  try { Promise.resolve(PVP?.loadCharPk?.(ws)).catch(() => {}); } catch { /* ignore */ }
   girisKareleriniYolla(ws, surdurme ? 'surdurme' : 'giris');
 
   log(`WS ${surdurme ? 'surdurme' : 'giris'}: ${ch.name} (entity ${ws.entityId}) -> ${ws.zoneId}`);

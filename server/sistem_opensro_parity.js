@@ -492,6 +492,11 @@ export function kur(ctx) {
       frame(ws, 'autowalk.end', { reason: 'blocked' });
       return true;
     }
+    if (ctx.isMurderer?.(ws)) {
+      frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.autowalk.murderer' });
+      frame(ws, 'autowalk.end', { reason: 'murderer' });
+      return true;
+    }
     if (sistemOrnegi?.('beceri')?.hareketKilidi?.(ws)) {
       frame(ws, 'autowalk.end', { reason: 'blocked' });
       return true;

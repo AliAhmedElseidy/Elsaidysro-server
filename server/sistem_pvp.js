@@ -45,7 +45,21 @@ function isInsideTownSafeArea(zoneId, x, z, worldData) {
   return false;
 }
 
-export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, inSameArenaMatch = null, inActiveArena = null, isJobHostile = null, inSameParty = null, onPlayerKill = null, now: nowFn = () => Date.now(), log = () => {} }) {
+export function createPvpSystem({
+  frame, broadcast, zones, worldData, getCombat, getSkillDef = null,
+  inSameArenaMatch = null, inActiveArena = null, isJobHostile = null, inSameParty = null, onPlayerKill = null,
+  pkStore = null,
+  pkEnabled = true,
+  channelId = 1,
+  // Server policy defaults — exact vSRO 1.188 values are UNKNOWN from local extracted files:
+  pkMinLevel = 20,
+  pkPenaltyPerKill = 1000,
+  pkPlayerDeathRelief = 200,
+  pkMonsterDeathRelief = 600,
+  pkSelfDefenseMs = 30_000,
+  now: nowFn = () => Date.now(),
+  log = () => {},
+}) {
   const pendingDuels = new Map(); // targetEntityId -> { fromWs, exp }
   const activeDuels = new Map();  // entityId -> { oppWs, startAt, endAt }
   const lastSwingMs = new Map();  // entityId -> ms
@@ -54,6 +68,8 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   const lastReviveMs = new Map(); // entityId -> ms
   const lastSkillCdMs = new Map();// `${entityId}:${skillId}` -> readyAtMs
   const lastPvpCombatMs = new Map(); // entityId -> ms (server combat lock policy: 10s; exact vSRO duration UNKNOWN)
+  const lastPkSwitchMs = new Map();  // entityId -> ms (server policy: 5s; exact vSRO duration UNKNOWN)
+  const pkAggressors = new Map();    // `${aggressorEntityId}:${victimEntityId}` -> expMs
 
   const CAPE_SWITCH_CD_MS = 5000;
   const CAPE_COMBAT_LOCK_MS = 10_000;
@@ -72,17 +88,172 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     return null;
   }
 
+  function utcDayKey(ms = nowFn()) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
+  function ensurePkRecord(ch, now = nowFn()) {
+    if (!ch) return { dailyPk: 0, totalPk: 0, penaltyPoint: 0, penaltyForfeit: 0, dailyResetDay: utcDayKey(now) };
+    if (!ch.pk || typeof ch.pk !== 'object') {
+      ch.pk = {
+        dailyPk: Math.max(0, Math.min(255, Math.trunc(Number(ch.dailyPk ?? ch.DailyPK ?? 0)))),
+        totalPk: Math.max(0, Math.min(32767, Math.trunc(Number(ch.totalPk ?? ch.TotalPK ?? 0)))),
+        penaltyPoint: Math.max(0, Math.trunc(Number(ch.penaltyPoint ?? ch.PKPenaltyPoint ?? 0))),
+        penaltyForfeit: Math.max(0, Math.trunc(Number(ch.penaltyForfeit ?? ch.PenaltyForfeit ?? 0))),
+        dailyResetDay: String(ch.dailyResetDay ?? utcDayKey(now)),
+      };
+    }
+    const today = utcDayKey(now);
+    if (ch.pk.dailyResetDay !== today) {
+      ch.pk.dailyPk = 0;
+      ch.pk.dailyResetDay = today;
+      if (pkStore && ch.id) {
+        Promise.resolve(pkStore.saveChar(ch.id, ch.pk, now)).catch(() => {});
+      }
+    }
+    ch.dailyPk = ch.pk.dailyPk;
+    ch.totalPk = ch.pk.totalPk;
+    ch.penaltyPoint = ch.pk.penaltyPoint;
+    ch.penaltyForfeit = ch.pk.penaltyForfeit;
+    ch.murderer = ch.pk.penaltyPoint > 0;
+    return ch.pk;
+  }
+
+  function isMurderer(wsOrCh) {
+    const ch = wsOrCh?.char ?? wsOrCh;
+    if (!ch) return false;
+    const rec = ensurePkRecord(ch);
+    return rec.penaltyPoint > 0;
+  }
+
+  function isSelfDefense(srcWs, dstWs, now = nowFn()) {
+    const key = `${dstWs.entityId}:${srcWs.entityId}`;
+    const exp = pkAggressors.get(key) ?? 0;
+    if (exp > now) return true;
+    if (exp > 0) pkAggressors.delete(key);
+    return false;
+  }
+
+  function clearAggressorsFor(entityId) {
+    const eid = String(entityId);
+    for (const k of pkAggressors.keys()) {
+      const [a, b] = k.split(':');
+      if (a === eid || b === eid) pkAggressors.delete(k);
+    }
+  }
+
+  function pkPayload(ws, now = nowFn()) {
+    const rec = ensurePkRecord(ws?.char, now);
+    const lock = capeSwitchLockReason(ws, now);
+    return {
+      id: ws?.entityId ?? 0,
+      pkMode: Boolean(ws?.char?.pkMode),
+      murderer: rec.penaltyPoint > 0,
+      dailyPk: rec.dailyPk,
+      totalPk: rec.totalPk,
+      penaltyPoint: rec.penaltyPoint,
+      penaltyForfeit: rec.penaltyForfeit,
+      minLevel: pkMinLevel,
+      channelOk: Number(channelId) === 1,
+      switchLocked: Boolean(lock),
+      dailyResetDay: rec.dailyResetDay,
+    };
+  }
+
+  function emitPkState(ws) {
+    if (!ws?.isAuthed || !ws?.char) return;
+    frame(ws, 'pvp.pk.state', pkPayload(ws));
+  }
+
+  function broadcastPkUpdate(ws, exclude = null) {
+    if (!ws?.zoneId || !ws?.char) return;
+    const p = pkPayload(ws);
+    broadcast(ws.zoneId, 'pvp.pk.update', {
+      id: p.id,
+      pkMode: p.pkMode,
+      murderer: p.murderer,
+      dailyPk: p.dailyPk,
+      totalPk: p.totalPk,
+      penaltyPoint: p.penaltyPoint,
+    }, exclude);
+  }
+
+  function zonePkList(zoneId) {
+    const out = [];
+    const set = zones.get(zoneId);
+    if (!set) return out;
+    const now = nowFn();
+    for (const c of set) {
+      if (!c?.isAuthed || !c.char) continue;
+      const rec = ensurePkRecord(c.char, now);
+      if (c.char.pkMode || rec.penaltyPoint > 0) {
+        out.push({
+          id: c.entityId,
+          pkMode: Boolean(c.char.pkMode),
+          murderer: rec.penaltyPoint > 0,
+          penaltyPoint: rec.penaltyPoint,
+          dailyPk: rec.dailyPk,
+          totalPk: rec.totalPk,
+        });
+      }
+    }
+    return out;
+  }
+
+  function persistPk(ch, now = nowFn()) {
+    if (pkStore && ch?.id && ch?.pk) {
+      Promise.resolve(pkStore.saveChar(ch.id, ch.pk, now)).catch(() => {});
+    }
+  }
+
+  async function loadCharPk(ws) {
+    if (!ws?.char?.id || !pkStore) return;
+    const loaded = await pkStore.loadChar(ws.char.id);
+    if (loaded) {
+      ws.char.pk = loaded;
+      ensurePkRecord(ws.char, nowFn());
+    } else {
+      ensurePkRecord(ws.char, nowFn());
+    }
+    if (ws.isAuthed) {
+      emitPkState(ws);
+      broadcastPkUpdate(ws, ws);
+    }
+  }
+
+  function onMonsterKillPlayer(ws) {
+    if (!ws?.char) return false;
+    const now = nowFn();
+    const rec = ensurePkRecord(ws.char, now);
+    if (rec.penaltyPoint <= 0) return false;
+    rec.penaltyPoint = Math.max(0, rec.penaltyPoint - pkMonsterDeathRelief);
+    rec.dailyPk = Math.max(0, rec.dailyPk - 1);
+    ensurePkRecord(ws.char, now);
+    persistPk(ws.char, now);
+    if (ws.isAuthed) {
+      emitPkState(ws);
+      broadcastPkUpdate(ws);
+    }
+    return true;
+  }
+
   function cleanupEntity(ws, notifyReason = null) {
     if (!ws) return;
     clearDuel(ws, notifyReason);
+    clearAggressorsFor(ws.entityId);
     lastSwingMs.delete(ws.entityId);
     lastPvpCombatMs.delete(ws.entityId);
+    lastPkSwitchMs.delete(ws.entityId);
     const prefix = `${ws.entityId}:`;
     for (const k of lastSkillCdMs.keys()) {
       if (k.startsWith(prefix)) lastSkillCdMs.delete(k);
     }
     if (normCape(ws.char?.pvpCape) !== 'none' && ws.zoneId) {
       broadcast(ws.zoneId, 'pvp.cape', { id: ws.entityId, on: false, colour: '' }, ws);
+    }
+    if (ws.char?.pkMode) {
+      ws.char.pkMode = false;
+      if (ws.zoneId) broadcastPkUpdate(ws, ws);
     }
   }
 
@@ -160,13 +331,36 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     if (inSameParty?.(srcWs, dstWs)) return { ok: false, mode: null, reason: 'team' };
     const c1 = normCape(srcWs.char?.pvpCape);
     const c2 = normCape(dstWs.char?.pvpCape);
-    if (c1 === 'none' || c2 === 'none') return { ok: false, mode: null, reason: 'cape_missing' };
-    if (c1 === c2) return { ok: false, mode: null, reason: 'team' };
-    if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
-        isInsideTownSafeArea(dstWs.zoneId, dstWs.char.x, dstWs.char.z, worldData)) {
-      return { ok: false, mode: null, reason: 'safe_zone' };
+    if (c1 !== 'none' && c2 !== 'none') {
+      if (c1 === c2) return { ok: false, mode: null, reason: 'team' };
+      if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
+          isInsideTownSafeArea(dstWs.zoneId, dstWs.char.x, dstWs.char.z, worldData)) {
+        return { ok: false, mode: null, reason: 'safe_zone' };
+      }
+      return { ok: true, mode: 'cape' };
     }
-    return { ok: true, mode: 'cape' };
+
+    // Priority 5: Open-World PK (only if PK enabled and attacking a murderer, self-defending, or PK mode ON)
+    if (pkEnabled) {
+      const dstMurderer = isMurderer(dstWs);
+      const defending = isSelfDefense(srcWs, dstWs);
+      const wantPk = Boolean(srcWs.char?.pkMode);
+      if (dstMurderer || defending || wantPk) {
+        if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
+            isInsideTownSafeArea(dstWs.zoneId, dstWs.char.x, dstWs.char.z, worldData)) {
+          return { ok: false, mode: 'pk', reason: 'pk_safe_zone' };
+        }
+        if (!dstMurderer && !defending) {
+          const srcLv = Number(srcWs.char?.level ?? 1);
+          const dstLv = Number(dstWs.char?.level ?? 1);
+          if (srcLv < pkMinLevel) return { ok: false, mode: 'pk', reason: 'pk_level' };
+          if (dstLv < pkMinLevel) return { ok: false, mode: 'pk', reason: 'pk_target_protected' };
+        }
+        return { ok: true, mode: 'pk', dstMurderer, defending };
+      }
+    }
+
+    return { ok: false, mode: null, reason: 'cape_missing' };
   }
 
   function executePvpHit(srcWs, dstWs, skillId = null) {
@@ -183,6 +377,9 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     const check = canPvpHit(srcWs, dstWs);
     if (!check.ok) {
       if (check.reason === 'safe_zone') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_town' });
+      else if (check.reason === 'pk_safe_zone') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.town' });
+      else if (check.reason === 'pk_level') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.level' });
+      else if (check.reason === 'pk_target_protected') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.target_protected', params: { secs: 0 } });
       else if (check.reason === 'countdown') frame(srcWs, 'sys.notice', { text: 'Duel countdown in progress...' });
       else if (check.reason === 'team') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_team' });
       else if (check.reason === 'cape_missing') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_required' });
@@ -316,6 +513,10 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     dstWs.sonHasar = now;
     lastPvpCombatMs.set(srcWs.entityId, now);
     lastPvpCombatMs.set(dstWs.entityId, now);
+    // Flag unprovoked PK hit for victim self-defense window
+    if (check.mode === 'pk' && !check.dstMurderer && !check.defending) {
+      pkAggressors.set(`${srcWs.entityId}:${dstWs.entityId}`, now + pkSelfDefenseMs);
+    }
     const ev = { src: srcWs.entityId, dst: dstWs.entityId, dmg, dstHp, crit, blocked, miss: false, skillId: skillId ?? undefined };
     broadcast(srcWs.zoneId, 'combat.event', ev, null);
     frame(dstWs, 'vitals.update', { hp: dstHp, mp: Math.round(dstWs.char.mp ?? dstMM.maxMp), maxHp: dstMM.maxHp, maxMp: dstMM.maxMp });
@@ -332,6 +533,35 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       dstWs.char.hp = 0;
       broadcast(srcWs.zoneId, 'combat.death', { id: dstWs.entityId, killerId: srcWs.entityId }, null);
       broadcast(srcWs.zoneId, 'sys.notice', { text: `[${check.mode === 'job' ? 'Job' : 'PvP'}] ${srcWs.char.name} defeated ${dstWs.char.name}!` }, null);
+      frame(dstWs, 'pvp.cape.revive', { options: ['here', 'town'] });
+    }
+    if (check.mode === 'pk' && dstHp <= 0) {
+      dstWs.char.dead = true;
+      dstWs.char.hp = 0;
+      clearAggressorsFor(dstWs.entityId);
+      broadcast(srcWs.zoneId, 'combat.death', { id: dstWs.entityId, killerId: srcWs.entityId, kind: 'pk' }, null);
+      if (check.dstMurderer) {
+        const dRec = ensurePkRecord(dstWs.char, now);
+        dRec.penaltyPoint = Math.max(0, dRec.penaltyPoint - pkPlayerDeathRelief);
+        dRec.dailyPk = Math.max(0, dRec.dailyPk - 1);
+        ensurePkRecord(dstWs.char, now);
+        persistPk(dstWs.char, now);
+        emitPkState(dstWs);
+        broadcastPkUpdate(dstWs);
+        broadcast(srcWs.zoneId, 'sys.notice', { text: `[PK] ${srcWs.char.name} defeated murderer ${dstWs.char.name}!` }, null);
+      } else if (check.defending) {
+        broadcast(srcWs.zoneId, 'sys.notice', { text: `[PK] ${srcWs.char.name} defended against ${dstWs.char.name}!` }, null);
+      } else {
+        const sRec = ensurePkRecord(srcWs.char, now);
+        sRec.dailyPk = Math.min(255, sRec.dailyPk + 1);
+        sRec.totalPk = Math.min(32767, sRec.totalPk + 1);
+        sRec.penaltyPoint = Math.max(0, sRec.penaltyPoint + pkPenaltyPerKill);
+        ensurePkRecord(srcWs.char, now);
+        persistPk(srcWs.char, now);
+        emitPkState(srcWs);
+        broadcastPkUpdate(srcWs);
+        broadcast(srcWs.zoneId, 'sys.notice', { text: `[PK] ${srcWs.char.name} murdered ${dstWs.char.name}!` }, null);
+      }
       frame(dstWs, 'pvp.cape.revive', { options: ['here', 'town'] });
     }
     return true;
@@ -368,6 +598,10 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   function applyCape(ws, rawCape) {
     const now = nowFn();
     const lock = capeSwitchLockReason(ws, now);
+    if (normCape(rawCape) !== 'none' && ws.char?.pkMode) {
+      frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.rearm_wait' });
+      return;
+    }
     if (lock) {
       frame(ws, 'err', lock);
       emitCapeState(ws);
@@ -423,6 +657,43 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       }
       case 'pvp.cape.off': {
         applyCape(ws, 'none');
+        return true;
+      }
+      case 'pvp.pk.state': {
+        emitPkState(ws);
+        frame(ws, 'pvp.pk.snapshot', { pk: zonePkList(ws.zoneId) });
+        return true;
+      }
+      case 'pvp.pk.on': {
+        const now = nowFn();
+        if (!pkEnabled) { frame(ws, 'err', { code: 'ERR_DISABLED', key: 'err.pvp.disabled' }); return true; }
+        if (Number(channelId) !== 1) { frame(ws, 'err', { code: 'ERR_CHANNEL', key: 'err.pvp.cape_channel' }); return true; }
+        if (ws.char.dead) { frame(ws, 'err', { code: 'ERR_DEAD', key: 'err.pvp.cape_dead' }); return true; }
+        if (activeDuels.has(ws.entityId) || isInArena(ws)) { frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.cape_event' }); return true; }
+        if (normCape(ws.char?.pvpCape) !== 'none') { frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.cape_switch' }); return true; }
+        const lastHit = lastPvpCombatMs.get(ws.entityId) ?? 0;
+        if (lastHit > 0 && now - lastHit < CAPE_COMBAT_LOCK_MS) { frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.in_combat' }); return true; }
+        if (Number(ws.char?.level ?? 1) < pkMinLevel) { frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.level' }); return true; }
+        if (now - (lastPkSwitchMs.get(ws.entityId) ?? 0) < CAPE_SWITCH_CD_MS) { frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.pvp.rearm_wait' }); return true; }
+        lastPkSwitchMs.set(ws.entityId, now);
+        ws.char.pkMode = true;
+        ensurePkRecord(ws.char, now);
+        emitPkState(ws);
+        broadcastPkUpdate(ws);
+        return true;
+      }
+      case 'pvp.pk.off': {
+        const now = nowFn();
+        if (ws.char.dead) { frame(ws, 'err', { code: 'ERR_DEAD', key: 'err.pvp.cape_dead' }); return true; }
+        if (activeDuels.has(ws.entityId) || isInArena(ws)) { frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.cape_event' }); return true; }
+        const lastHit = lastPvpCombatMs.get(ws.entityId) ?? 0;
+        if (lastHit > 0 && now - lastHit < CAPE_COMBAT_LOCK_MS) { frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.in_combat' }); return true; }
+        if (now - (lastPkSwitchMs.get(ws.entityId) ?? 0) < CAPE_SWITCH_CD_MS) { frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.pvp.rearm_wait' }); return true; }
+        lastPkSwitchMs.set(ws.entityId, now);
+        ws.char.pkMode = false;
+        ensurePkRecord(ws.char, now);
+        emitPkState(ws);
+        broadcastPkUpdate(ws);
         return true;
       }
       case 'pvp.cape.revive': {
@@ -574,8 +845,18 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   return {
     handleMessage,
     onDisconnect: (ws) => cleanupEntity(ws, 'disconnect'),
-    onZoneChange: (ws) => { emitCapeState(ws); frame(ws, 'pvp.cape.snapshot', { capes: zoneCapes(ws.zoneId) }); },
+    onZoneChange: (ws) => {
+      emitCapeState(ws);
+      frame(ws, 'pvp.cape.snapshot', { capes: zoneCapes(ws.zoneId) });
+      emitPkState(ws);
+      frame(ws, 'pvp.pk.snapshot', { pk: zonePkList(ws.zoneId) });
+      if (ws?.char?.pkMode || isMurderer(ws)) broadcastPkUpdate(ws, ws);
+    },
     getCape: (ws) => normCape(ws?.char?.pvpCape),
     isSwitchLocked: (ws) => Boolean(capeSwitchLockReason(ws, nowFn())),
+    isMurderer,
+    loadCharPk,
+    onMonsterKillPlayer,
+    getPkRecord: (ws) => ensurePkRecord(ws?.char),
   };
 }

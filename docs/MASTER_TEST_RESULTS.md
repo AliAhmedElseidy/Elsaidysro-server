@@ -54,3 +54,12 @@
 | Full `tools/run_jobsro_validation.py` | **PASS** | **`ALL_AUTOMATED_PASS`** (`15/15` Node/WS/Load/DB suites, `11/11` live PCKs, `5/5` HTTPS `200`, live `PROTO=10` WS `101`, Godot `4.7.2` headless `11/11`, `16.16s`) |
 | Production deploy (`sistem_pvp.js`, `server.js`) | **PASS** | `PID 357136` `online`, `error_log=0 B`, external `https://hag.elsaidy.org/api/v1/public/health` `200 {"status":"ok","checks":{"ws":true,"db":true}}`, rollback `/opt/JOBSRO_STAGING/backups/phase30_pvp_cape_20261230_225001/rollback.sh` |
 | Physical `SM-A165F` (`RK8Y10222SL`) Cape visual test | **NOT TESTED** | USB disconnected (`adb devices -l` returned empty) |
+
+## Phase 31 — Open-World PK & Karma (2026-12-30 UTC / 2026-12-31 local)
+| Test | Status | Evidence |
+| --- | --- | --- |
+| `LIVE WS + DB TX TEST` `test_pk_karma_complete.mjs` (`16` scenarios) | **PASS** | **`ALL_16_PK_KARMA_WS_AND_DB_TESTS_PASS (16/16)`** (PK OFF block, lv<20 gate, ON+Cape conflict, victim lv<20 protect, safe-zone `err.pvp.town`, unprovoked kill murderer+`daily=1`+`total=1`+`penalty=1000`, combat lock `err.pvp.in_combat`, killing murderer `0` penalty & `-200/-1` relief, monster relief `800->200->0`, self-defense retaliation, disconnect/reconnect persistence, zone transfer re-sync, UTC daily rollover, Cape/Arena/Job `0`-Karma compat, murderer portal/stall/autowalk hooks, live SQL `SRO_WEB_GAME.dbo.WebCharPK` synthetic `CharID=999991` round-trip cleaned) |
+| Phase 30 regression `test_pvp_cape_complete.mjs` | **PASS** | **`ALL_15_CAPE_WS_SCENARIOS_PASS (15/15)`** (zero regression) |
+| Full `tools/run_jobsro_validation.py` | **PASS** | **`ALL_AUTOMATED_PASS`** (`16/16` Node/WS/Load/DB suites, `11/11` live PCKs, `5/5` HTTPS `200`, live `PROTO=10` WS `101`, Godot `4.7.2` headless `11/11`, `33.56s`) |
+| Production deploy (`pk_store.js`, `sistem_pvp.js`, `server.js`, `sistem_donus-isinlanma.js`, `sistem_tezgah.js`, `sistem_opensro_parity.js`) | **PASS** | `PID 374438` `online`, `error_log=0 B`, local & external health `200 {"status":"ok","checks":{"ws":true,"db":true}}`, rollback `/opt/JOBSRO_STAGING/backups/phase31_pk_karma_20261230_230043/rollback.sh` |
+| Physical `SM-A165F` (`RK8Y10222SL`) PK/Cape visual test | **NOT TESTED** | USB disconnected (`adb devices -l` empty) |

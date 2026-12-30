@@ -39,7 +39,7 @@
 | B9 | Items / Equipment / Plus / Blue / Durability | `PARTIAL` | Complete | `0.5` | Plus/blue/astral in `sistem_gelistirme.js`; `steady`, `immortal`, durability wear incomplete. |
 | B10 | Pets / Grab / Attack / Mounts | `COMPLETE` | Complete | `1.0` | `sistem_binek-pet.js` (`3` mounts, `4` pets, `2` growth pets). |
 | B11 | Party / Guild / Union | `PARTIAL` | Complete | `0.5` | `sistem_parti.js` + `sistem_lonca.js` live; Union/Alliance/Guild War/Tax/Guild Boss room pending. |
-| B12 | PvP / PK / Murderer / Karma | `PARTIAL` | Complete | `0.5` | **Phase 30 Cape PvP hardened LIVE** (`switchLocked`, `10s` combat lock, atomic `revive`, `normCape`, disconnect/zone cleanup, `15/15` WS pass) + Duel + Arena + Job PvP; **Open-world PK / Murderer / Karma still missing**. |
+| B12 | PvP / PK / Murderer / Karma | `PARTIAL` | Complete | `0.5` | **Phase 30 Cape PvP + Phase 31 Open-World PK & Karma Server LIVE** (`pk_store.js` `WebCharPK`, `pvp.pk.*`, murderer status/restrictions, UTC daily reset, self-defense, relief, `16/16` WS+DB pass); **APK v9 lacks PK toggle UI & `PK_PURPLE` wiring (needs `APK v10`), and exact vSRO 1.188 drop/karma formulas remain `UNKNOWN`**. |
 | B13 | Job System (Trader/Hunter/Thief/Caravan) | `PARTIAL` | Complete | `0.5` | **NEW `sistem_job.js` LIVE** (`register`/`activate`/`cancel`/`leave`/`hostility`/`caravan.deposit`); `trade.*` NPC goods cart delivery pending. |
 | B14 | CTF / Arena / Survival / Scheduling | `COMPLETE` | Complete | `1.0` | `sistem_arena.js` UTC scheduler + 2-client WS E2E PASS; `guildboss.join` honest refusal. |
 | B15 | Rewards / Gold / Silk / Item Mall | `PARTIAL` | Complete | `0.5` | Mall, `WebCharChest`, atomic Market live; `borsa` mock hard-blocked; `silk.redeem` & real Silk gateway pending. |

@@ -720,6 +720,7 @@ export function kur(ctx) {
     const presetId = String(d?.presetId ?? '');
     if (!presetId) { hata(ws, KOD.dogrulama); return true; }
     if (ch.dead) { hata(ws, KOD.olu, ANAHTAR.olu); return true; }
+    if (ctx.isMurderer?.(ws)) { hata(ws, KOD.mesgul, 'err.pvp.murderer_portal'); return true; }
     if (AKTIF.has(ws)) { hata(ws, KOD.mesgul, 'err.busy.returning'); return true; }
     if (ws.savas) { hata(ws, KOD.mesgul, 'err.teleport.in_combat'); return true; }
 
@@ -780,6 +781,7 @@ export function kur(ctx) {
     const ch = ws.char;
     if (!ch) return true;
     if (ch.dead) { hata(ws, KOD.olu, ANAHTAR.olu); return true; }
+    if (ctx.isMurderer?.(ws)) { hata(ws, KOD.mesgul, 'err.pvp.murderer_portal'); return true; }
     if (AKTIF.has(ws)) { hata(ws, KOD.mesgul, 'err.busy.returning'); return true; }
 
     /* Istemci `tp_` onekini kendisi soyuyor (npcId.slice(3)); yine de
