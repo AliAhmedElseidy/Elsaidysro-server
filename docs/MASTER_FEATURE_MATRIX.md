@@ -70,10 +70,10 @@
 | --- | --- | --- | --- | --- | --- |
 | D1 | `Data.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `86,657` total ledger rows: `29,947` agg + `16,135` active; `10,347` future + `29,915` convertible. |
 | D2 | `Media.pk2` Coverage | `PARTIAL` | Complete | `0.5` | Batch D (`1,430` `@2x` HD icons) live; Arabic/Magic Pop UI assets missing. |
-| D3 | `Map.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `5` provinces + `3` arenas live; `12` metadata-only special zones deferred. |
+| D3 | `Map.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `5` provinces + `3` arenas + **`login_roc` (Roc Mountain)** live; `11` metadata-only special zones remain. |
 | D4 | `Particles.pk2` Coverage | `PARTIAL` | Complete | `0.5` | Native EFP/`.ban` deferred for ARM64 safety. |
 | D5 | `Music.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `38/45` tracks integrated; `22` WAV headers fixed. |
-| D6 | PCK Manifests / Hashes / Compression | `COMPLETE` | Complete | `1.0` | `10/10` live `e.gz` packs (`1,040.74 MiB` raw / `727.16 MiB` `e.gz`, `30.13%` saved). |
+| D6 | PCK Manifests / Hashes / Compression | `COMPLETE` | Complete | `1.0` | **`11/11` live `e.gz` packs** (`1,044.46 MiB` raw / **`730.22 MiB` `e.gz`**, incl. `elsaidy_s6_login_roc.pck`). |
 | D7 | CDN Range / Cache / Retry / Resume | `COMPLETE` | Complete | `1.0` | HTTP `200`/`206`/SHA-256/no `Content-Encoding` verified; `content6.gd`. |
 
 ## Functional Completion Summary (Exact Count)

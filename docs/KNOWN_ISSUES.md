@@ -47,7 +47,7 @@
 
 ## Verified Root Cause — `login_roc` / Roc Mountain Login Scene
 - `scripts/ui/login/login_scene.gd:55` checks `res://zones/login_roc/heights.bin`; when absent it logs `optional login_roc pack not installed - keeping jangan_province background`.
-- **Confirmed absent** from all `10` live PCKs, `manifest.json`, and staging exports.
+- **FIXED (additive pack LIVE, 2026-12-31):** Built & deployed `elsaidy_s6_login_roc.pck` (`3.72 MiB` / `3.06 MiB` `e.gz`, `11` total live packs, `manifest.json` `58b60b43...`, rollback `{RB}`). All `5/5` zone files, `9`-slice `CompressedTexture2DArray`, `826` statics, and `8/8` `rok_*.glb` verified in Godot `4.7.2` headless. Note: `roc_smoke.json` (JSON particle format) is absent (`roc_smoke.efp` IS present in `phase8_integration.pck`); `login_scene.gd` degrades safely without it.
 - **Raw vSRO 1.188 sources ARE already extracted on disk:** `/opt/sro-mobile/extracted_pk2/Map/{100,101,102}/{188,189,190}.{m,o,o2,t}`, `Music/roc_bgm_total.ogg`, `Media/script/intro/roc.txt`, `Particles/system/roc_smoke.efp`, and `Data/res/bldg/west asia/rock mt/*.bsr`. Proper fix: export `zones/login_roc/` as an additive `e.gz` pack (zero APK rebuild).
 - **High graphics baseline (`SM-A165F`):** `settings_store.gd:639` confirms `preset_index=2` (HIGH) is already active (`3D 1600×738`, `4× MSAA`, Vulkan `1.3.303`, `31–34 FPS`, `1.70 GB` PSS) — do not downgrade blindly.
 

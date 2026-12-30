@@ -35,3 +35,13 @@
 | `GODOT HEADLESS` | `4.7.2` 10-pack mount smoke | **PASS** | `exit=0 SMOKE_RES mounted=10/10 probes=10/10 arrays=true` |
 | `ANDROID EMULATOR` | Not provisioned on VPS/Windows host | **NOT TESTED** | No AVD configured |
 | `PHYSICAL DEVICE` | Samsung `SM-A165F` (`RK8Y10222SL`, `Android 17`, `APK v9`) | **PASS** | `10/10` packs (`1,491 ms`), `jangan_province` (`31–34 FPS`, `53–70 ms`), move, cam, pets, audio, Inventory, Quests, Events UTC, Job UI, Mall, resume (`1.70 GB` PSS, `0` crashes, `error_log=0 B`). See [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md) |
+
+## Additive `login_roc` Pack Validation (2026-12-31)
+| Test | Status | Evidence |
+| --- | --- | --- |
+| Build & `PCKPacker` (`elsaidy_s6_login_roc.pck`) | **PASS** | `3,901,364 B` (`3.72 MiB`), `50` clean entries (`0` forbidden root files), SHA-256 `290c0f29402d4b6e...` |
+| Deterministic `e.gz` (`1 MiB` blocks, L6, `OS=255`) | **PASS** | `3,206,660 B` (`3.06 MiB`, `17.81%` saved, `4` blocks), SHA-256 `d828a7c41b2190c0...` round-trip OK |
+| External HTTPS `200` / `Range 206` / `Resume 206` | **PASS** | Both `.pck` & `.pck.gz` + `manifest.json` (`58b60b430773639b...`, `25,609 B`, `11` packs) verified; no `Content-Encoding` |
+| Godot `4.7.2` headless `11/11` integration | **PASS** | `mounted=11/11`, `h=288x288(83521)`, `ox=15264 oz=2304 cell=3`, `splat_max_idx=8`, `env_ok=true(id=25)`, `CompressedTexture2DArray(9 layers, etc2+s3tc)`, `statics=826`, `glb_inst=8/8`, `jangan_ok=true`, `bgm=true`, `efp=true` |
+| Server `test_p16_compat.mjs` re-check | **PASS** | `ALL 15 TESTS PASSED!` (1 transient flake under Godot CPU load; re-run clean) |
+| Physical `SM-A165F` (`login_roc` on device) | **BLOCKED / NOT TESTED** | USB cable disconnected (`adb devices -l` returned empty) |
