@@ -56,3 +56,9 @@ See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_AR
     - Functional score: **`79.0%`** (`30` complete, `19` partial, `1` missing across `50` systems).
     - Docs: [MASTER_FEATURE_MATRIX.md](MASTER_FEATURE_MATRIX.md) · [OPEN-SRO_COMPARISON.md](OPEN-SRO_COMPARISON.md) · [KNOWN_ISSUES.md](KNOWN_ISSUES.md) · [MASTER_TEST_RESULTS.md](MASTER_TEST_RESULTS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md).
     - Next: `SM-A165F` physical test (**`NOT TESTED`**), VPS disk relief (`95%`), Job goods `trade.*` route, PK/Karma, SMTP credentials.
+
+11. **Phase 28 — Real Samsung `SM-A165F` Physical QA PASS (2026-12-31):**
+    - Verified `APK v9` (`37494f04...`) on `RK8Y10222SL` (`Android 17`, Vulkan `1.3.303`, `Mali-G57 MC2`, `10/10` packs `1,491 ms`, `31–34 FPS`, `1.70 GB` PSS, `0` crashes, server `error_log = 0 B`).
+    - Confirmed live: Char Select, Jangan entry, joystick movement, camera, `pet_wolf`/Rabbit, `jangan_field` music, Inventory (`Batch D`), Quests, Events UTC scheduler (`Next in 15:59`), Job UI (`job.info`), Item Mall, and background/resume.
+    - Real findings logged (`char 3` `MaxStack` backup log every `10s`, `26` missing FX JSONs, `396` `invalid UID` warnings, Job/Inventory/Quest TR/EN P3 polish, `0` Arabic strings).
+    - Report: [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md).

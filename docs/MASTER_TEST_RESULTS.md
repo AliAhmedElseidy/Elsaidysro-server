@@ -33,4 +33,4 @@
 | `RESTART / RECOVERY` | `pm2 reload sro-mobile` (`155919` -> `213345`) | **PASS** | `PID 213345` `online` (`restarts=4`, `741 MB` RSS), `23/23` modules wired (`7 webBagla + 16`), `SQL -> bagli`, `error_log = 0 B` |
 | `GODOT HEADLESS` | `4.7.2` 10-pack mount smoke | **PASS** | `exit=0 SMOKE_RES mounted=10/10 probes=10/10 arrays=true` |
 | `ANDROID EMULATOR` | Not provisioned on VPS/Windows host | **NOT TESTED** | No AVD configured |
-| `PHYSICAL DEVICE` | Samsung `SM-A165F` (`APK v9`) | **NOT TESTED** | No ADB device attached on Windows or VPS |
+| `PHYSICAL DEVICE` | Samsung `SM-A165F` (`RK8Y10222SL`, `Android 17`, `APK v9`) | **PASS** | `10/10` packs (`1,491 ms`), `jangan_province` (`31–34 FPS`, `53–70 ms`), move, cam, pets, audio, Inventory, Quests, Events UTC, Job UI, Mall, resume (`1.70 GB` PSS, `0` crashes, `error_log=0 B`). See [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md) |

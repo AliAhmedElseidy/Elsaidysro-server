@@ -8,7 +8,7 @@
 - **Automated Validation Suite:** `tools/run_jobsro_validation.py` → **`ALL_AUTOMATED_PASS`** (`13/13` Node/WS/Load/DB suites + `10/10` PCKs + `5/5` HTTPS + live `PROTO=10` WS + Godot `4.7.2` headless `10/10`).
 - **Live CDN PCKs:** **`10` immutable packs** (`1,040.74 MiB` raw / **`727.16 MiB` `e.gz`**, `30.13%` saved, `manifest.json` SHA-256 `5a2a6e7f7104c3057d71318ebd20778a7a5be4ae33f89139f46e756702bcb031`).
 - ****Batch D (`LIVE`)**:** `elsaidy_s6_p25_hd_icons.pck` (`1,430` missing `@2x` HD icons, `10.65 MiB` / `10.06 MiB` `e.gz`, `10/10` mount verified).
-- **Android Client (`APK v9`, UNCHANGED):** `JOBSRO_ELSAIDY_TEST_v9.apk` (`v0.9.0+9`, `org.elsaidy.sro.jobsro.test`, SHA-256 `37494f046fa272c6174f21cccd81007322f6412d8b7440973c6f8e13125de64b`). Physical `SM-A165F` test: **`NOT TESTED`** (no ADB attached).
+- **Android Client (`APK v9`, UNCHANGED):** `JOBSRO_ELSAIDY_TEST_v9.apk` (`v0.9.0+9`, `org.elsaidy.sro.jobsro.test`, SHA-256 `37494f046fa272c6174f21cccd81007322f6412d8b7440973c6f8e13125de64b`). Physical `SM-A165F` test (Phase 28): **PASS** (`Android 17`, Vulkan `Mali-G57 MC2`, `10/10` packs `1,491 ms`, `31–34 FPS`, `1.70 GB` PSS, `0` crashes, `error_log=0 B`). See [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md).
 - **OpenSRO Reference (`/opt/opensro/repo/`, UNTOUCHED):** commit `621bf13`, **`AGPL-3.0-or-later`** (clean-room reference only; zero AGPL code copied).
 - **VPS Disk:** `/dev/sda1` `95%` used (`~9.7G` free) — urgent owner relief needed.
 
