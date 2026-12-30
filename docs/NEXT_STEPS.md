@@ -1,21 +1,25 @@
-# Next Steps
+# Next Steps (Synced with Phase 23 `UPDATED_MASTER_ROADMAP.md`)
 
-1. **Immediate (Owner Action — GitHub UI / `gh` CLI):**
-   - Authenticate `gh auth login` (or use GitHub Releases web UI) to upload `JOBSRO_ELSAIDY_TEST_v7.apk`, `JOBSRO_ELSAIDY_TEST_v8.apk`, and `elsaidy_s6_phase16_stabilization.pck` to `Elsaidysro-releases` and verify SHA-256 checksums.
-   - Add protected GitHub Actions Secrets on `Elsaidysro-android` (`ANDROID_KEYSTORE_B64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`) if you want CI-signed release APKs (until then, CI produces unsigned/debug-signed test artifacts).
-   - Enable branch protection on `main` & `staging` in all 3 repos.
-   - Back up `/opt/JOBSRO_BUILD/elsaidy_jobsro_test.keystore` + SQL `.bak` files to encrypted off-VPS storage and relieve VPS disk (`95%` used).
+1. **`M0` — Owner Actions & Disk Relief (URGENT):**
+   - Back up `/opt/JOBSRO_BUILD/elsaidy_jobsro_test.keystore`, `config.json`, and SQL `.bak` files to encrypted off-VPS storage.
+   - Relieve VPS disk (`/dev/sda1` at `95%`, `12G` free): archive/prune legacy `/opt/sro-mobile/app/client/assets/packs/` (`2.54 GiB`) and obsolete staging artifacts after verification.
+   - Authenticate `gh auth login` on owner machine and upload `v7`, `v8`, and `v9` APKs + `elsaidy_s6_phase16_stabilization.pck` to `AliAhmedElseidy/Elsaidysro-releases` (`RELEASE_HISTORY.md`).
+   - Enable branch protection on `main` and add Actions signing secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`) if CI-signed APKs are desired.
 
-2. **Milestone `M0` — Real-Device `SM-A165F` Gate:**
-   - Test `v8` + Phase 16 `20.6 KB` PCK + `iBallo` Lv 80 Wizard/Cleric + capture peak WS message rates per `rateClass`.
+2. **`M1` — Real-Device `SM-A165F` Acceptance Gate (`v9`):**
+   - Install `JOBSRO_ELSAIDY_TEST_v9.apk` (`0.9.0+9`) with live `manifest.json` (`7` PCKs) and test: login, 5-province `hot-swap`, water/ice `move.json`, **PvP Cape window**, **Market escrow**, `friend/block`, `pause/resume`, RAM/FPS, and peak WS rates per `rateClass`.
 
-3. **Milestone `M1` — Security Guard & Rate Limits (Zero APK Rebuild):**
-   - Integrate `staging/phase17/p17_security_guard.mjs` into production behind log-only warmup flag first; enable `hizSiniri` in `sunucu-ayarlari.json`; enforce `safe-areas.json` town-drop check.
+3. **`M2` — Deploy `ELSAIDY GUARD Phase B` (Monitor-Only):**
+   - Deploy `server/guard/*` (`gh_only=7`) behind monitor-only flag, set `hizSiniri` thresholds from `M1`, and enforce `safe-areas.json` town-drop check. Zero APK rebuild.
 
-4. **Milestone `M2`–`M5` — Zero-APK-Rebuild Feature Wave:**
-   - `M2`: Thin module loader shim + `EventBus` + `Scheduler` (check `sistem_npc-yasam.js` load path).
-   - `M3`: Auto Text Events (`Trivia`, `FirstType`, `ReType`, `LuckyParty`, `LuckyStaller`).
-   - `M4`: Chest Rewards (`chest.{list,claim}`) + Daily Login streak.
-   - `M5`: Unique DPS top-3 announcements & `WebUniqueKill` / `WebUniqueDps` history.
+4. **`M3` — Asset Pipeline & Incremental Download Upgrade (Phase 24, Zero APK Rebuild):**
+   - Add `jobsro_asset_ledger.json`, `codeStamp`, and `(size, mtime) -> sha256` hash cache to offline PCK build scripts.
+   - Activate `e.gz` `4 MiB` block-gzip (already supported by `content6.gd:267`) and move immutable PCKs to **Cloudflare R2** (ensure NO `Content-Encoding` on `.pck`/`.bgz` so `HTTP 206 Range` stays exact!).
+   - Target clean-install download ≤ `350 MiB` (`core-base` + `province-jangan`), keeping `v7`/`v8`/`v9` `Shell 6` backward-compatible.
 
-5. **Later (`M6`–`M10`):** Market v2 (`market.*`), Job & Caravan (`job.*`/`caravan.*`), CTF/Events (`event.*`), and optional APK `v9` only if new client HUD overlays are required.
+5. **`M4`–`M6` — Repair Button, On-Demand Zones, `PROTO=10` Gaps & Content Parity:**
+   - `M4`: Settings `Verify / Repair Game Files` (full SHA-256 re-check) + on-demand province/arena downloads (`ctf`, `survival_colosseum`, `sook_ctf`).
+   - `M5`: Wire `Hwan` speed/damage boost into `gameloop.js`/`combat.js`, move `sistem_borsa.js` escrow to SQL, close prioritized remainder of `44` deferred `PROTO=10` messages.
+   - `M6`: Audit `nav_p8.bin` vs `nav.gd`, evaluate `15` special maps and selective `.ban`→`BSK` retargeting, unify server/client data catalogs with a CI diff gate.
+
+See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md).

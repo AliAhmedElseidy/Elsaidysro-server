@@ -1,28 +1,32 @@
 # ELSAIDY SRO — Server
 
-Main repository for the ELSAIDY SRO Mobile backend.
+Main repository and permanent single source of truth for the **ELSAIDY SRO Mobile** backend, architecture, reports, and roadmap.
 
 ## Scope
-- Node.js backend and PROTO=10 WebSocket/JSON protocol.
-- SQL Server schema/migrations and repository layer.
-- Game systems, tests, operational runbooks and engineering decisions.
+- Node.js backend and **PROTO=10** WebSocket/JSON protocol.
+- SQL Server 2022 schema/migrations and repository layer.
+- Game systems (including atomic **Market** escrow and **PvP** parity), tests, runbooks, and engineering decisions.
 - Staging-first deployment; production changes require explicit approval.
 
-## Current baseline (recorded 2026-12-30)
-- Backend: Node.js `1.0.0-son`, 10 Hz world loop.
-- Database: Microsoft SQL Server 2022.
-- Existing production service: `sro-mobile`.
-- Architecture: modular monolith; preserve legacy modules and migrate incrementally.
-- Client protocol: PROTO=10.
+## Current Baseline (2026-12-30 — Phase 23)
+- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `3324546`, `same=65 diff=0` vs `server/`).
+- Active parity modules: `sistem_pvp.js`, `sistem_market.js` (atomic SQL tx), `sistem_opensro_parity.js`.
+- Staged security module (`gh_only=7`, NOT enabled on live): `server/guard/*`.
+- Database: Microsoft SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).
+- Client protocol: **PROTO=10** (Godot `4.7.2` ARM64, `v0.9.0+9` — zero direct PK2 reading).
+- Live CDN PCKs: `7` immutable packs (`990.30 MiB`, `manifest.json` SHA-256 `066f5e45...`).
 
-## Repository policy
-Never commit secrets, `.env`, production configuration, database backups, player-identifying logs, signing keys, copyrighted third-party source without redistribution rights, or generated dependency folders.
+## Key Navigation
+- [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–23)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
+- **Phase 23 — Unified Asset Architecture & OpenSRO Comparison:**
+  - [MASTER_PROJECT_STATE.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/MASTER_PROJECT_STATE.md)
+  - [VSRO_1188_ASSET_STATUS.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/VSRO_1188_ASSET_STATUS.md)
+  - [OPENSRO_ASSET_PIPELINE_COMPARISON.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/OPENSRO_ASSET_PIPELINE_COMPARISON.md)
+  - [GODOT_RESOURCE_INTEGRATION_STATUS.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GODOT_RESOURCE_INTEGRATION_STATUS.md)
+  - [ANDROID_DOWNLOAD_SYSTEM_DESIGN.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/ANDROID_DOWNLOAD_SYSTEM_DESIGN.md)
+  - [GITHUB_COMPLETENESS_AUDIT.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GITHUB_COMPLETENESS_AUDIT.md)
+  - [UPDATED_MASTER_ROADMAP.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md)
+- [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
-See [Project status](docs/PROJECT_STATUS.md) and [contribution workflow](docs/WORKFLOW.md).
-
-## Source Import Baseline (2026-12-30)
-- Full sanitized Node.js backend imported under `server/` (excl. `node_modules/`, `config.json`, `data/accounts.json`, `*.bak*`).
-- Project-owned SQL scripts imported under `DATABASE/QUERY/` (excl. `*.bak`).
-- Staged Phase 17 security guard imported under `staging/phase17/` (not deployed to production).
-- Phase 1–19 reports imported under `docs/reports/`; summary docs in `docs/` (`PROJECT_STATUS.md`, `ARCHITECTURE.md`, `SOURCE_INVENTORY.md`, `DATABASE_MAP.md`, `PROTOCOL_MAP.md`, `PHASE_HISTORY.md`, `BUILD_GUIDE.md`, `RELEASE_HISTORY.md`, `KNOWN_ISSUES.md`, `NEXT_STEPS.md`).
-- Zero STFilter source/binaries, zero Joymax PK2 files, zero secrets, and zero player logs uploaded.
+## Repository Policy
+Never commit secrets, `.env`, production `config.json`, `data/accounts.json`, database backups (`.bak`), signing keys (`.keystore`), player logs, **Joymax PK2 archives / extracted assets**, **large APK/PCK binaries**, or unlicensed third-party source (`STFilter`, `OpenSRO` AGPL code).
