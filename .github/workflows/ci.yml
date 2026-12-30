@@ -52,6 +52,7 @@ jobs:
           node server/test_client_endpoints.mjs
           node server/test_auth_security.mjs
           node server/test_elsaidy_guard_phase_b.mjs
+          node server/test_opensro_parity.mjs
           node staging/phase17/test_p17_security_guard.mjs
 
       - name: Basic SQL migration safety lint

@@ -2481,6 +2481,8 @@ const SISTEM_ADLARI = [
   'yerinde-dirilis',
   'kucuk-sistemler',
   'p16_compat',
+  'market',
+  'opensro_parity',
   /* 3. dalga - dirilis + unique dogumu.
      s2c 201 revive.offer / 202 revive.result / 203 unique.timers / 204 unique.board
      Modul ayrica data/spawns.json'daki 64 unique yuvasini normal canavar
@@ -2564,6 +2566,10 @@ function sistemCtx() {
        null = bu esya onun degil. Modul yoksa null -> eski davranis. */
     binekEsyaKullan: (ws, def, petTarget) =>
       sistemOrnegi('binek-pet')?.esyaKullan?.(ws, def, petTarget) ?? null,
+    bacakKur,
+    bacakDurdur,
+    oyuncuHizi,
+    bolgeTanimi,
   };
 }
 
