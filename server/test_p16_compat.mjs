@@ -85,11 +85,21 @@ console.log('=== 1. PvP Cape Godot + Unity Compatibility ===');
     assert.ok(out.some((m) => m.to === 102 && m.t === 'revive.result' && m.d.ok === true && m.d.choice === 'town'));
   });
 
-  check('pvp.cape.off clears cape', () => {
+  check('pvp.cape.off enforces 5s anti-abuse cooldown and clears cape afterward', () => {
     out.length = 0; bcast.length = 0;
     assert.equal(pvp.handleMessage(ws1, 'pvp.cape.off', {}), true);
-    assert.equal(ws1.char.pvpCape, 'none');
-    assert.ok(bcast.some((m) => m.t === 'pvp.cape' && m.d.id === 101 && m.d.on === false));
+    assert.equal(ws1.char.pvpCape, 'gray', 'immediate toggle-off must be blocked by 5s cooldown');
+    assert.ok(out.some((m) => m.t === 'err' && m.d.code === 'ERR_COOLDOWN'));
+    const realNow = Date.now;
+    try {
+      Date.now = () => realNow() + 5500;
+      out.length = 0; bcast.length = 0;
+      assert.equal(pvp.handleMessage(ws1, 'pvp.cape.off', {}), true);
+      assert.equal(ws1.char.pvpCape, 'none');
+      assert.ok(bcast.some((m) => m.t === 'pvp.cape' && m.d.id === 101 && m.d.on === false));
+    } finally {
+      Date.now = realNow;
+    }
   });
 }
 

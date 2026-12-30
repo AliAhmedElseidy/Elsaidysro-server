@@ -756,7 +756,8 @@ export function kur(ctx) {
     const ch = ws?.char;
     const b = ch?.bacak;
     if (!b) return false;                       // yurumuyorsa tazelenecek kare yok
-    const h = hiz(ws);
+    const hwan = say(sistemOrnegi('opensro_parity')?.hwanCarpan?.(ws), 1);
+    const h = hwan > 1 ? hiz(ws) * hwan : hiz(ws);
     if (Math.abs(say(b.hiz) - h) < 1e-6) return false;
     const mv = bacakKur(ch, ws.zoneId, b.tx, b.tz, h, yurunebilir);
     if (!mv) return false;                      // hedefe zaten varilmis

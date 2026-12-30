@@ -196,10 +196,14 @@ export function kur(ctx) {
       cur.on = false;
       cur.until = 0;
       cur.timer = null;
-      if (ws.isAuthed) emitHwan(ws, cur, true);
+      if (ws.isAuthed) {
+        emitHwan(ws, cur, true);
+        try { sistemOrnegi?.('binek-pet')?.hizTazele?.(ws); } catch { /* modul yok */ }
+      }
     }, HWAN_DRAIN_MS);
     if (typeof st.timer.unref === 'function') st.timer.unref();
     emitHwan(ws, st, true);
+    try { sistemOrnegi?.('binek-pet')?.hizTazele?.(ws); } catch { /* modul yok */ }
     return true;
   }
 

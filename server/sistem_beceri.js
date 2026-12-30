@@ -1793,6 +1793,8 @@ export function kur(ctx) {
       }
 
       const v = hasarHesapla(ws.char, h, skill, hit, ikincil, { d, serili: hSerili });
+      const hwan = Number(ctx.sistemOrnegi?.('opensro_parity')?.hwanCarpan?.(ws) ?? 1);
+      if (hwan > 1 && v.hasar > 0) v.hasar = Math.max(1, Math.round(v.hasar * hwan));
 
       /* MADDE 39 - `drain.flat` SAVUNMAYI YOK SAYAN gercek hasardir
          (tr.json ui.skill.drain_line). damageScale bu dala UYGULANMAZ

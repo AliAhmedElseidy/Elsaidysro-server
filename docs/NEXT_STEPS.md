@@ -36,3 +36,9 @@ See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_AR
    - Batch A (`elsaidy_s6_p25_detail_fx.pck`) + Batch B (`elsaidy_s6_p25_arenas.pck`) deployed LIVE (`manifest.json` `62fcc534...`, **`9` packs**, **`717.09 MiB` `e.gz`**, zero APK/Nginx rebuild). Rollback: `/opt/JOBSRO_STAGING/backups/phase27_prod_20261230_185056/rollback.sh`.
    - Reports: [Phase 26](reports/PHASE26_BATCH_AB/PHASE26_BATCH_AB_IMPLEMENTATION_REPORT.md) · [Phase 27](reports/PHASE27_PRODUCTION/PHASE27_PRODUCTION_ACTIVATION_REPORT.md).
    - Next: real-device `SM-A165F` test (including `ctf`, `survival_colosseum`, `sook_ctf`), then plan `Batch C` (`12` special maps) and `Batch D` (`1,738` `@2x` icons).
+
+8. **Master Completion Status (2026-12-30):**
+   - **Done & LIVE:** `Hwan / Berserk` `1.5×` speed + auto/skill damage + `hizTazele` (rollback: `/opt/JOBSRO_STAGING/backups/master_hwan_20261230_192237/rollback.sh`).
+   - **Automated suite:** `python3 tools/run_jobsro_validation.py` (`ALL_AUTOMATED_PASS`).
+   - **Awaiting user action/approval:** (a) attach `SM-A165F` (`adb`) for Phase 28 real-device test; (b) approve deploying `Batch D` (`elsaidy_s6_p25_hd_icons.pck`, `+10.06 MiB` `e.gz`); (c) off-VPS backup + disk relief (`95%` full).
+   - Full backlog: [MASTER_COMPLETION_BACKLOG_AND_REPORT.md](reports/MASTER_COMPLETION/MASTER_COMPLETION_BACKLOG_AND_REPORT.md).

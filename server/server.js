@@ -2586,7 +2586,9 @@ function sistemOrnegi(ad) {
    hiza duser = bugunku davranis. GCFG her cagrida CANLI okunur, boylece
    admin panelinden playerMoveSpeedU degisince ek is gerekmez. */
 function oyuncuHizi(ws) {
-  return sistemOrnegi('binek-pet')?.hiz?.(ws) ?? GCFG.playerMoveSpeedU;
+  const taban = sistemOrnegi('binek-pet')?.hiz?.(ws) ?? GCFG.playerMoveSpeedU;
+  const hwan = Number(sistemOrnegi('opensro_parity')?.hwanCarpan?.(ws) ?? 1);
+  return hwan > 1 ? taban * hwan : taban;
 }
 
 /* madde 5: MODUL MESGULIYET KILIDI - gameloop.js:70 `mesguliyet` kancasinin

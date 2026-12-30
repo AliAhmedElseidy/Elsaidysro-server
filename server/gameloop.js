@@ -1398,9 +1398,10 @@ export class GameLoop {
        Canli referans oyun yakalamasinda auto olayinda aid YOK. */
     let toplam = 0;
     const BEC = this.sistemOrnegi?.('beceri');
+    const hwan = Number(this.sistemOrnegi?.('opensro_parity')?.hwanCarpan?.(ws) ?? 1);
     for (let i = 0; i < vuruslar.length; i++) {
       const v = vuruslar[i];
-      const d = Math.max(0, v.hasar);
+      const d = (hwan > 1 && v.hasar > 0) ? Math.max(1, Math.round(v.hasar * hwan)) : Math.max(0, v.hasar);
       if (d > 0) { hedef.hp = Math.max(0, hedef.hp - d); toplam += d; }
       /* MADDE 20 (capraz istek 31): imbue rideri YALNIZ ilk vurusta ve hasar
          gectiyse. Ana `dmg` DEGISMEZ - istemci `dmg + (imbueDmg ?? 0)`

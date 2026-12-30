@@ -9,7 +9,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Staging-first deployment; production changes require explicit approval.
 
 ## Current Baseline (2026-12-30 — Phase 23)
-- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `3324546`, `same=65 diff=0` vs `server/`).
+- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `67117`, `pm2-root.service` enabled, `same=107 diff=0` prior to Hwan deploy — now LIVE).
 - Active parity modules: `sistem_pvp.js`, `sistem_market.js` (atomic SQL tx), `sistem_opensro_parity.js`.
 - Staged security module (`gh_only=7`, NOT enabled on live): `server/guard/*`.
 - Database: Microsoft SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).
@@ -30,6 +30,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - **Phase 25 — vSRO 1.188 Content Gap Audit (READ-ONLY):** [PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md](docs/reports/PHASE25_CONTENT_GAP/PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md) · [Matrix CSV](docs/reports/PHASE25_CONTENT_GAP/PHASE25_CONTENT_GAP_MATRIX.csv)
 - **Phase 26 — Batch A + Batch B Staging Implementation (`STAGING PASS`):** [PHASE26_BATCH_AB_IMPLEMENTATION_REPORT.md](docs/reports/PHASE26_BATCH_AB/PHASE26_BATCH_AB_IMPLEMENTATION_REPORT.md) (`+39.77 MiB` raw / `+31.74 MiB` `e.gz`, `45/45` arena models, `2` `ETC2` 2D arrays, `0` APK rebuild)
 - **Phase 27 — Post-Reboot Recovery & Production Activation (`RECOVERY PASS` / `PRODUCTION PASS`):** [PHASE27_PRODUCTION_ACTIVATION_REPORT.md](docs/reports/PHASE27_PRODUCTION/PHASE27_PRODUCTION_ACTIVATION_REPORT.md) (`pm2-root.service` enabled, `9/9` packs LIVE, `717.09 MiB` `e.gz`, external `200`/`206`/`SHA-256` verified)
+- **Master Completion (Hwan Fix LIVE + Automated Suite + OpenSRO Matrix + Ledger + Batch D):** [Backlog & Report](docs/reports/MASTER_COMPLETION/MASTER_COMPLETION_BACKLOG_AND_REPORT.md) · [OpenSRO/vSRO Matrix](docs/reports/MASTER_COMPLETION/OPENSRO_VSRO_JOBSRO_COMPARISON.md) · [vSRO Asset Ledger](docs/reports/MASTER_COMPLETION/VSRO_1188_ASSET_LEDGER_SUMMARY.md)
 - [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
 ## Repository Policy
