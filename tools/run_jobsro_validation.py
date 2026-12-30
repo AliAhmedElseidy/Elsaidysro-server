@@ -46,6 +46,8 @@ def run_node_tests() -> dict:
         ("test_arena_engines.mjs", "UNIT TEST"),
         ("test_arena_ws_contract.mjs", "LIVE WS CONTRACT TEST"),
         ("test_borsa_no_mock.mjs", "UNIT TEST"),
+        ("test_job_and_p0_security.mjs", "LIVE WS CONTRACT TEST"),
+        ("test_load_stress.mjs", "LOAD/STRESS TEST"),
         ("test_p16_compat.mjs", "DB TX TEST"),
         ("test_p16_db_tx.mjs", "DB TX TEST"),
     ]

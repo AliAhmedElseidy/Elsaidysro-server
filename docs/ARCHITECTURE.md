@@ -1,34 +1,25 @@
-# Architecture
+# JOBSRO — System Architecture
 
-## Implemented Baseline
-ELSAIDY SRO uses a single-process **Modular Monolith** backend with an Android-first Godot `4.7.2` client:
+**Date:** 2026-12-30  
+**Production Host:** `hag.elsaidy.org` (`144.91.120.177`)
 
-```text
-Godot 4.7.2 ARM64 (v8 APK)
-   |  HTTPS REST + WSS JSON (PROTO=10)
-Cloudflare + Nginx TLS (hag.elsaidy.org)
-   |
-Node.js Authoritative Server (PM2: sro-mobile, 10 Hz world loop)
-   ├── Core: server.js, routes_auth.js, client_endpoints.js, protocol.js,
-   │         world.js, terrain.js, nav.js, gameloop.js, combat.js, kalicilik.js
-   ├── Gameplay: 20 SISTEM_ADLARI modules + sistem_pvp.js (+ staging/phase17)
-   └── Admin: admin*.js
-   |
-SQL Server 2022 (SRO_VT_ACCOUNT / SRO_VT_SHARD / SRO_WEB_GAME)
+```mermaid
+flowchart LR
+  APK["Android APK v9\n(Godot 4.7.2 ARM64)\ncontent6.gd + PROTO=10"]
+  CDN["Nginx + Cloudflare HTTPS\n/godot/production/*.pck.gz\n(10 immutable packs, Range 206)"]
+  WS["Node.js v20.20.2 (PM2 sro-mobile)\nserver.js (maxPayload=256KiB)\n23 sistem_*.js modules"]
+  SQL["SQL Server 2022\nSRO_VT_ACCOUNT (50)\nSRO_VT_SHARD (210)\nSRO_WEB_GAME (46 + WebCharJob)"]
+  APK -->|"HTTPS GET/206 + SHA-256"| CDN
+  APK <-->|"WSS /ws JSON {t,d,q} PROTO=10"| WS
+  WS <-->|"mssql pooled TX"| SQL
 ```
 
-## Key Decisions (Phase 18)
-- **No microservices:** Current scale runs cleanly in 1 process (`~787 MiB` RSS, `0%` idle CPU).
-- **No Joymax binary protocol:** Strictly JSON/WSS `PROTO=10`.
-- **Single DB write owner per table** + explicit `sql.Transaction` on multi-step gold/item/SP mutations.
-- **Additive PCK delivery:** Keep base APKs small (`34 MiB`); serve immutable `.pck` packs (`990.30 MiB` total) over CDN with `manifest.json` (`no-store`).
-
-## Affected Files
-- Full design specs: [docs/reports/PHASE18_PLATFORM_ARCHITECTURE/](reports/PHASE18_PLATFORM_ARCHITECTURE/) (`01`–`10`).
-
-## Tests & Unverified Items
-- Live server architecture verified (PID `2510009`, `0 B` error log).
-- Target `legacyAdapter` / `EventBus` / `Scheduler` shim (`M2`) is designed but **not yet implemented**.
-
-## Next Engineering Decision
-Complete `M0` (`SM-A165F`) → `M1` (promote `staging/phase17/p17_security_guard.mjs` + enable `hizSiniri` log-only warmup) → `M2` (module loader shim).
+## Core Layers
+- **Client (`Elsaidysro-android`):** `219` GDScripts, `2` scenes, zero direct PK2 reading; streams `10` immutable `e.gz` packs (`1,040.74 MiB` raw / `727.16 MiB` compressed, `30.13%` saved) via `content6.gd`.
+- **Server (`Elsaidysro-server`):** Single-process `10 Hz` game loop (`50` `*.js`, `50,967` lines), `23` modular systems wired via `SISTEM_ADLARI` (`7` with `webBagla` SQL pools + `16` reconstructed/wired):
+  - Core: `world.js`, `gameloop.js`, `combat.js`, `bolge.js`, `giris.js`, `bacak.js`, `nav.js`, `terrain.js`, `kalicilik.js`, `routes_auth.js`, `client_endpoints.js`.
+  - Gameplay modules: `envanter`, `stat-ustalik`, `dukkan`, `beceri`, `gorev`, `donus-isinlanma`, `banka-depo`, `arayuz-durumu`, `binek-pet`, `parti`, `ticaret`, `tezgah`, `borsa`, `lonca`, `gelistirme`, `meslek` (gathering/crafting), **`job`** (Trader/Hunter/Thief/Caravan), `yerinde-dirilis`, `dirilis-unique`, `kucuk-sistemler`, `market`, `opensro_parity` (+ `sistem_arena.js`), `p16_compat`, `sistem_pvp.js`.
+  - Staged (`gh_only`, not active on live): `server/guard/*` (`ELSAIDY GUARD Phase B`).
+- **Database (SQL Server 2022):** `SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME` (incl. `WebCharInventory`, `WebCharInventoryEk`, `WebCharChest`, **`WebCharJob`**).
+- **Security & Operations:** `hizKapisi` per-class rate limiter, `maxPayload: 256 KiB` + `ws.on('error')`, JSON fuzz guard, `borsa` mock lockdown, `sistem_pvp.js` fail-closed skill guard, `pm2-root.service` systemd auto-start, timestamped rollback scripts under `/opt/JOBSRO_STAGING/backups/`.
+- **Clean-Room Isolation:** `/opt/opensro/repo/` (`621bf13`, `AGPL-3.0-or-later`) is strictly read-only architectural reference and completely isolated from JOBSRO services and DBs.

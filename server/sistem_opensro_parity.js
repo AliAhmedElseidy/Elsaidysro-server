@@ -27,7 +27,7 @@ const ISLENEN = new Set([
   'trace.start', 'trace.stop',
   'autowalk.start', 'autowalk.stop',
   'event.list', 'event.register', 'event.leave', 'event.enter', 'event.flag', 'event.key', 'event.revive',
-  'unique.goActivity',
+  'unique.goActivity', 'guildboss.join',
 ]);
 
 function defaultEvents(nowMs) {
@@ -622,7 +622,8 @@ export function kur(ctx) {
         frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.event.closed' });
         return true;
       case 'unique.goActivity':
-        frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.event.closed' });
+      case 'guildboss.join':
+        frame(ws, 'err', { code: 'ERR_NOT_FOUND', key: 'err.event.closed' });
         return true;
       case 'event.flag':
         return arena.handleFlag(ws);

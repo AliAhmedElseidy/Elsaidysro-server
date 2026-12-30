@@ -1,0 +1,36 @@
+# JOBSRO — Master Validation Suite Results
+
+**Date:** 2026-12-30  
+**Command:** `python3 -u tools/run_jobsro_validation.py`  
+**Live Server:** `PID 213345` (`server.js sha256:cbdc22123693`), `PROTO=10`, `error_log = 0 B`  
+**Overall Automated Verdict:** **`ALL_AUTOMATED_PASS`** (`11.94s`)
+
+## Test Matrix (Strict Status Labels)
+
+| Category | Test / Probe | Result | Evidence |
+| --- | --- | --- | --- |
+| `STATIC/SYNTAX` | `node --check` on `server.js`, `sistem_job.js`, `sistem_pvp.js`, `sistem_ticaret.js`, `sistem_opensro_parity.js` | **PASS** | Exit code `0` for all `5` files |
+| `UNIT TEST` | `test_auth_security.mjs` | **PASS** | `ALL 15 AUTH SECURITY TESTS PASSED` |
+| `UNIT TEST` | `test_client_endpoints.mjs` | **PASS** | `ALL_PHASE10_CLIENT_ENDPOINT_TESTS_PASS` |
+| `SECURITY TEST` | `test_elsaidy_guard_phase_b.mjs` | **PASS** | `fastPath=0.52us/call, jsonlPerm=0600, redaction=OK, failClosedAdmin=OK` |
+| `UNIT TEST` | `test_opensro_parity.mjs` | **PASS** | `ALL_OPENSRO_PARITY_AND_MARKET_TESTS_PASS` |
+| `UNIT TEST` | `test_pvp_parity.mjs` | **PASS** | `ALL_PVP_PARITY_AND_BYPASS_TESTS_PASS` |
+| `UNIT TEST` | `test_hwan_gameplay.mjs` | **PASS** | `speed=1.5x, autoDmg=1.5x, skillDmg=1.5x, hizTazele=wired` |
+| `UNIT TEST` | `test_arena_engines.mjs` | **PASS** | `ALL_THREE_ARENA_ENGINE_TESTS_PASS` |
+| `UNIT TEST` | `test_borsa_no_mock.mjs` | **PASS** | `ALL_BORSA_NO_MOCK_SECURITY_TESTS_PASS` |
+| `MULTIPLAYER / WS CONTRACT` | `test_arena_ws_contract.mjs` | **PASS** | `2` real `ws` clients + UTC scheduler + `zone.transfer`/`zone.init` + `teams` ARRAY + `5` captures + `chest.list` + return |
+| `MULTIPLAYER / SECURITY` | `test_job_and_p0_security.mjs` | **PASS** | `sistem_job` 2-player lifecycle + `sistem_pvp` fail-closed + `sistem_ticaret` guards/save hook + `guildboss.join` refusal + `maxPayload` `1009` |
+| `LOAD / STRESS TEST` | `test_load_stress.mjs` | **PASS** | `clients=25, reqs=375, errors=0, total=276.8ms, p50=9.83ms, p95=21.06ms, max=25.37ms` |
+| `DB TX TEST` | `test_p16_compat.mjs` | **PASS** | `ALL 15 TESTS PASSED!` |
+| `DB TX TEST` | `test_p16_db_tx.mjs` | **PASS** | `ALL_PHASE16_DB_TX_TESTS_PASS` |
+| `ASSET INTEGRITY` | `10` live PCKs on disk & manifest | **PASS** | `10/10` verified (`manifest.json` `5a2a6e7f...`) |
+| `CDN / HTTP PRODUCTION` | `/health`, `/status`, `/api/v1/channels`, `/mall`, `manifest.json` | **PASS** | All `5/5` returned `200 OK` |
+| `LIVE AUTH 503 PROBE` | `/captcha`, `/forgot/email`, `/password/request` | **PASS** | All `3/3` returned honest `503 err.account.smtp_unconfigured` |
+| `LIVE WS SECURITY PROBE` | `400 KiB` frame to live `ws://127.0.0.1:3000/ws` | **PASS** | Closed `1009`; `sro-mobile-out.log` logged `ws soket hatasi: WS_ERR_UNSUPPORTED_MESSAGE_LENGTH`; `health` before & after `200 OK` (`ws:true, db:true`); `error_log = 0 B` |
+| `LIVE SQL SCHEMA CHECK` | Read-only check on `SRO_WEB_GAME` | **PASS** | `47` tables (`WebCharJob` created & present, `0` rows); `SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME` online (`SRO_VT_LOG` absent) |
+| `LIVE EXTERNAL CDN / RANGE` | `curl -sI` + `Range: bytes=0-1023` on `hag.elsaidy.org` | **PASS** | `health`, `manifest.json` (`25,196 B`), `arenas.pck.gz` (`24,750,945 B`), `hd_icons.pck.gz` (`10,553,242 B`) -> `HTTP/2 200`, `accept-ranges: bytes`, no `content-encoding`; Range `0-1023` -> `206 size=1024` |
+| `LIVE WS UPGRADE` | `wss://hag.elsaidy.org/ws` | **PASS** | `101 UPGRADE OK` (`proto: 10`) |
+| `RESTART / RECOVERY` | `pm2 reload sro-mobile` (`155919` -> `213345`) | **PASS** | `PID 213345` `online` (`restarts=4`, `741 MB` RSS), `23/23` modules wired (`7 webBagla + 16`), `SQL -> bagli`, `error_log = 0 B` |
+| `GODOT HEADLESS` | `4.7.2` 10-pack mount smoke | **PASS** | `exit=0 SMOKE_RES mounted=10/10 probes=10/10 arrays=true` |
+| `ANDROID EMULATOR` | Not provisioned on VPS/Windows host | **NOT TESTED** | No AVD configured |
+| `PHYSICAL DEVICE` | Samsung `SM-A165F` (`APK v9`) | **NOT TESTED** | No ADB device attached on Windows or VPS |

@@ -1227,6 +1227,15 @@ async function rest(req, res, url) {
     if (p === '/api/v1/auth/forgot/reset' && req.method === 'POST') {
       const r = await AUTH.forgotReset(await readBody(req), req); return send(res, r.code, r.body, 'application/json', r.headers);
     }
+    if ((p === '/api/v1/auth/captcha' && req.method === 'GET')
+      || (p === '/api/v1/auth/forgot/email' && req.method === 'POST')
+      || (p === '/api/v1/auth/password/request' && req.method === 'POST')) {
+      return send(res, 503, {
+        code: 'err.account.smtp_unconfigured',
+        error: 'err.account.smtp_unconfigured',
+        message: 'Email recovery/captcha is not configured on this server. Please use security question recovery.',
+      }, 'application/json');
+    }
     if (p === '/api/v1/auth/me') {
       if (!acc) return send(res, 401, { error: 'unauthorized' });
       return send(res, 200, { accountId: acc.JID, userId: acc.userId,
@@ -2094,7 +2103,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---------------------------------------------------------------- WebSocket
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
 /* ws, `{ server }` verildiginde http sunucusunun 'error' olayini wss'e AYNEN
  * ILETIR (ws/lib/websocket-server.js -> addListeners: error: emit.bind(this,
  * 'error')). wss'in kendi 'error' dinleyicisi YOKSA EventEmitter sozlesmesi
@@ -2135,6 +2144,9 @@ const PVP = createPvpSystem({
     const pb = ra.players.get(String(b.char.id));
     if (!pa || !pb || pa.dead || pb.dead) return false;
     return !ra.def.teamBased || pa.team !== pb.team;
+  },
+  isJobHostile: (a, b) => {
+    try { return Boolean(sistemOrnegi('job')?.isJobHostile?.(a, b)); } catch { return false; }
   },
   onPlayerKill: (a, b) => {
     try { return Boolean(sistemOrnegi('opensro_parity')?.arenaKill?.(a, b)); } catch { return false; }
@@ -2478,7 +2490,7 @@ const SISTEM_ADLARI = [
   'envanter', 'stat-ustalik', 'dukkan', 'beceri', 'gorev',
   'donus-isinlanma', 'banka-depo', 'arayuz-durumu', 'binek-pet', 'parti',
   // 2. dalga
-  'ticaret', 'tezgah', 'borsa', 'lonca', 'gelistirme', 'meslek',
+  'ticaret', 'tezgah', 'borsa', 'lonca', 'gelistirme', 'meslek', 'job',
   /* YERINDE DIRILIS SECENEGI - olum ekranindaki teklif kutusu
      (revive.offer 201). S2 MADDE 1: kucuk-sistemler ile dirilis-unique
      modullerinden ONCE gelmeli (DIKKAT: bu blokta modul adlarini TIRNAKSIZ
@@ -2635,6 +2647,13 @@ function sistemCtx() {
     oyuncuHizi,
     arenaZoneTransfer,
     bolgeTanimi,
+    onTradeComplete: (a, b) => {
+      try { if (a?.isAuthed) konumuKaydet(a); } catch { /* ignore */ }
+      try { if (b?.isAuthed) konumuKaydet(b); } catch { /* ignore */ }
+    },
+    saveGold: (ws) => {
+      try { if (ws?.isAuthed) konumuKaydet(ws); } catch { /* ignore */ }
+    },
   };
 }
 
@@ -3106,6 +3125,9 @@ async function modulleriYukle(ch) {
 }
 
 wss.on('connection', (ws) => {
+  ws.on('error', (err) => {
+    log('ws soket hatasi:', String(err?.code ?? err?.message ?? err).slice(0, 120));
+  });
   ws.isAuthed = false;
   /* referans oyun canli yakalamasi: sunucu BAGLANTI aninda `hello` yolluyor,
      istemci sonra `auth` gonderiyor. Bizde hello auth'un ICINDE idi.

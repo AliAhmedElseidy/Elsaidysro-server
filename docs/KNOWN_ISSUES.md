@@ -1,15 +1,42 @@
-# Known Issues
+# JOBSRO — Known Issues & Gaps (Post-Master Audit)
 
-## Active / Open
-1. **Real-device `SM-A165F` acceptance pending:** Phase 16 (`20.6 KB` PCK, `move.json` water/ice parity, `pvp.cape`, `inv.*`, `friend/block`, `rank.list`), `v8` background-pause crash fix, and `iBallo` Lv 80 Wizard/Cleric casting have NOT yet been tested on the physical device.
-2. **WS rate limiting observe-only:** `server.js` `hizSiniri` defaults to `GOZLEM` because `server/data/sunucu-ayarlari.json` has no `hizSiniri` thresholds yet.
-3. **`44` deferred `PROTO=10` WS messages:** Logged at `server.js:3395` (`Job/Caravan` `15`, `Market v2` `8`, `Events/CTF` `4`, `Auto-Walk/Trace` `4`, `Avatar/Devil/Hwan` `5`, `Loadouts` `3`, `unique.goActivity`, `guildboss.join`, `silk.redeem`).
-4. **3 missing auth REST routes (`404`):** `/api/v1/auth/captcha`, `/forgot/email`, `/password/request` (SMTP not configured).
-5. **RAM escrow & avatar fallback:** `sistem_borsa.js` uses RAM escrow (`WebExchangeOrder rows=0`); `kalicilik.js` writes avatars to `WebCharInventory` pending `_InventoryForAvatar` staging migration.
-6. **VPS disk headroom:** `/dev/sda1` is `95%` used (`12G` free). Off-VPS encrypted backups and pruning old staging builds (`~4.2 GB`) are recommended.
-7. **GitHub Releases API absent on VPS:** `gh` CLI and `GITHUB_TOKEN` are not configured, so APK binary uploads to GitHub Releases and GitHub Actions Secrets setup must be completed by the repo owner.
-8. **`iBallo` Cleric weapon:** Active Cleric skills require equipping a Cleric Rod (`eu_staff`) in-game (starter inventory holds `ITEM_EU_TSTAFF_01_A` only; no items were granted).
-9. **Design gap noted in bootstrap `PROJECT_STATUS.md`:** `server/sistem_npc-yasam.js` load path needs explicit check before `M2` loader migration.
+**Date:** 2026-12-30  
+**Severity Legend:** `P0` crash/data-loss/exploit · `P1` blocks complete gameplay · `P2` secondary system/economy · `P3` visual/audio/perf polish.
 
-## Resolved Recently (Phase 16–17)
-- `pvp.cape.*`, `inv.{autostack,sell,drop}`, `shop.info`, `friend/block`, `rank.list`, `p16_compat` filename mismatch (`'p16-compat'` → `'p16_compat'`), `mall.buy` 10s crash window, `move.json` ice filtering, Nginx `changelog/index.json` `immutable` bug.
+## Closed in This Audit Cycle (`LIVE`)
+- **`P0` CLOSED:** `server.js` `WebSocketServer` had **no `maxPayload`** (default `100 MiB` DoS risk) AND **`0` `ws.on('error')` listeners** (oversized frame crashed Node!). Fixed with `maxPayload: 256 * 1024` + `ws.on('error', ...)`. Live `400 KiB` -> `1009` probe verified (`PID 213345` alive, `error_log = 0 B`).
+- **`P0` CLOSED:** `sistem_ticaret.js` lacked defensive duplicate-`bagSlot` check, safe-int/non-negative gold check, and immediate DB save hook on trade completion. Fixed & verified.
+- **`P1` CLOSED:** `sistem_pvp.js` granted fake `1.25×` multiplier / `450ms` CD bypass when `getSkillDef` was `null`. Fixed to fail closed.
+- **`P1` CLOSED:** `sistem_arena.js` UTC scheduler + exact `APK v9` wire contract (`state: "registration"`, `event.queue` `id`/`state`, `event.match` `teams`/`players` arrays, `ctf_arena` `zone.transfer`/`zone.init` with self entity, under-`minPlayers` cancel).
+- **`P1` CLOSED:** `sistem_job.js` clean-room Silkroad Job & Caravan core (`job.register`/`activate`/`cancel`/`leave`/`info`, `caravan.state`/`deposit`, `24h` leave CD, `isJobHostile`, `WebCharJob` SQL table).
+- **`P1` CLOSED:** `guildboss.join` added to `ISLENEN` & explicit honest refusal (`err.event.closed`) instead of silent drop.
+- **`P1` CLOSED:** `/api/v1/auth/captcha`, `/api/v1/auth/forgot/email`, `/api/v1/auth/password/request` now return honest `503 err.account.smtp_unconfigured` instead of `404`.
+
+## Open Issues & External Blockers
+
+| Priority | Area | Issue | Required Action / Blocker |
+| --- | --- | --- | --- |
+| **P0 (Ops)** | VPS Disk | `/dev/sda1` is **`95%` used (`9.7G` free of `193G`)** | Owner-approved off-VPS archive/cleanup (nothing auto-deleted). |
+| **P1** | Physical QA | Samsung **`SM-A165F` test is `NOT TESTED`** | Attach device via ADB on Windows/VPS to validate UI, touch, arenas, Job UI, HD icons. |
+| **P1** | Job Goods Trade | `trade.buy`, `trade.sell`, `trade.pick`, `trade.deliver`, `trade.shop`, `trade.transport`, `trade.walk`, `cargo.unload` missing | Build NPC specialty-goods caravan delivery loop atop `sistem_job.js`. |
+| **P1** | Open-World PK | Murderer / Karma / Red-Purple skull / death penalty missing (`sistem_pvp.js` has Cape/Duel/Arena/Job only) | Implement clean-room PK/Karma state + `WebCharPK` SQL table aligned with vSRO 1.188. |
+| **P1** | Auth Email / Captcha | SMTP credentials not configured on VPS | Provide SMTP host/user/pass + decide captcha mode (SVG/HMAC vs Turnstile). |
+| **P2** | Guild Boss / War / Union | `guildboss.join` returns honest `err.event.closed`; Union/War/Tax not implemented | Build Guild Boss instance + Union/War tables. |
+| **P2** | Economy / Silk | `exch.mockDeposit`/`mockWithdraw` hard-blocked; `silk.redeem` & real Silk gateway absent | Integrate real transactional SQL / payment webhook. |
+| **P2** | Alchemy / Durability | `steady`, `immortal`, item durability wear & repair penalties incomplete | Extend `sistem_gelistirme.js` + `WebCharInventoryEk`. |
+| **P2** | Magic Pop / Devil / Avatar Bless | `magic_pop` (`0` files), `devil.activate`, `devil.ignore`, `avatar.bless`, `avatar.blessInfo`, `inv.loadout` absent | Requires APK asset/UI check + server handlers. |
+| **P2** | `SRO_VT_LOG` DB | Absent on current SQL Server 2022 instance (`ACCOUNT`, `SHARD`, `WEB_GAME` exist) | Provision `SRO_VT_LOG` only if audit logging requires vSRO shard log procs. |
+| **P3** | Arabic Localization | `0` Arabic strings inside `Elsaidysro-android` | Translate UI table + RTL fonts + rebuild `APK v10`. |
+| **P3** | Assets Backlog | `12` metadata-only special zones; external `.ban` animations; `7` remaining `Music.pk2` tracks; native ARM64 EFP | Incremental CDN batches after `SM-A165F` validation & disk relief. |
+| **P3** | Tick Profiling | No live Perfetto/histogram tick tracer like OpenSRO | Add lightweight tick-duration metrics endpoint. |
+
+## Preserved Legacy Items (Phase 16–18)
+- **Avatar persistence:** `kalicilik.js` writes avatars to `WebCharInventory` pending `_InventoryForAvatar` staging migration.
+- **GitHub Releases CLI absent on VPS:** `gh` CLI and `GITHUB_TOKEN` are not configured on VPS; APK binary uploads and Actions Secrets require repo owner.
+- **`iBallo` Cleric weapon:** Active Cleric skills require equipping a Cleric Rod (`eu_staff`) in-game (starter inventory holds `ITEM_EU_TSTAFF_01_A`).
+- **`sistem_npc-yasam.js` load path:** Explicitly verify load path before any future `M2` loader migration.
+
+## Deployment Rollback Paths
+- Latest P0/P1 + `sistem_job.js` deploy (`PID 213345`): `/opt/JOBSRO_STAGING/backups/master_p0p1_20261230_210754/rollback.sh` (`chmod 700`)
+- Prior Arena/CTF UTC scheduler deploy: `/opt/JOBSRO_STAGING/backups/arena_sched_20261230_202751/rollback.sh`
+- Batch D (`10`-pack manifest) deploy: `/opt/JOBSRO_STAGING/backups/batch_d_20261230_194737/rollback.sh`

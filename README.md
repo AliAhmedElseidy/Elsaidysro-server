@@ -9,7 +9,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Staging-first deployment; production changes require explicit approval.
 
 ## Current Baseline (2026-12-30 — Phase 23)
-- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `155919`, `pm2-root.service` enabled, `Hwan 1.5x` + `3` Arenas w/ UTC scheduler + `zone.init` + `borsa` no-mock LIVE).
+- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `213345`, `pm2-root.service` enabled, `Hwan 1.5x` + `3` Arenas w/ UTC scheduler + `zone.init` + `sistem_job.js` (`WebCharJob`) + `maxPayload=256KiB` + `borsa` no-mock LIVE).
 - Active parity modules: `sistem_pvp.js`, `sistem_market.js` (atomic SQL tx), `sistem_opensro_parity.js`.
 - Staged security module (`gh_only=7`, NOT enabled on live): `server/guard/*`.
 - Database: Microsoft SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).
@@ -35,3 +35,8 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 
 ## Repository Policy
 Never commit secrets, `.env`, production `config.json`, `data/accounts.json`, database backups (`.bak`), signing keys (`.keystore`), player logs, **Joymax PK2 archives / extracted assets**, **large APK/PCK binaries**, or unlicensed third-party source (`STFilter`, `OpenSRO` AGPL code).
+
+## Key Engineering Docs (2026-12-30 Master Audit)
+- [Master Feature Matrix](docs/MASTER_FEATURE_MATRIX.md) (`79.0%` weighted across `50` systems)
+- [OpenSRO v1.150 Comparison](docs/OPEN-SRO_COMPARISON.md) (clean-room read-only)
+- [Known Issues](docs/KNOWN_ISSUES.md) · [Master Test Results](docs/MASTER_TEST_RESULTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)

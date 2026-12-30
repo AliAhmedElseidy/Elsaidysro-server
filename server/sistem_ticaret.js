@@ -299,6 +299,7 @@ export function kur(ctx) {
     GCFG = {},
     ITEMSTATS = null,
     envanterPayload = null,
+    onTradeComplete = null,
   } = ctx || {};
 
   if (typeof frame !== 'function') throw new Error('sistem_ticaret: ctx.frame gerekli');
@@ -567,7 +568,12 @@ export function kur(ctx) {
     };
   }
   function benzetimdenCikar(sim, teklifler) {
+    const gorulen = new Set();
     for (const t of teklifler) {
+      if (!Number.isInteger(t.bagSlot) || t.bagSlot < 0 || t.bagSlot >= sim.canta.length) return false;
+      if (!Number.isSafeInteger(t.qty) || t.qty <= 0) return false;
+      if (gorulen.has(t.bagSlot)) return false;
+      gorulen.add(t.bagSlot);
       const st = sim.canta[t.bagSlot];
       if (!st || (Number(st.qty) || 0) < t.qty) return false;
       if (Number(st.qty) === t.qty) sim.canta[t.bagSlot] = null;
@@ -665,6 +671,7 @@ export function kur(ctx) {
       if (typeof envanterPayload === 'function') frame(ws, 'inv.update', envanterPayload(ws.char));
       bildir(ws, 'sys.trade.completed_with', { name: String(karsiTaraf(oturum, ws).char?.name ?? '') });
     }
+    try { if (typeof onTradeComplete === 'function') onTradeComplete(a, b); } catch (e) { log('takas kayit hatasi:', String(e?.message ?? e).slice(0, 90)); }
     kapat(oturum, 'completed');
     log(`takas tamam: ${a.char.name} <-> ${b.char.name} `
       + `(${verilenA.length}/${ta.gold} <-> ${verilenB.length}/${tb.gold})`);
@@ -867,6 +874,9 @@ export function kur(ctx) {
     const oturum = oturumBul(ws);
     if (!oturum) return;
     teklifleriTazele(oturum);
+    if (!Number.isSafeInteger(d.gold) || d.gold < 0) {
+      hatayaGonder(ws, 'ERR_VALIDATION'); guncellemeYolla(oturum); return;
+    }
     const kasa = altin(ws.char);
     if (d.gold > kasa) { hatayaGonder(ws, 'ERR_NO_GOLD'); guncellemeYolla(oturum); return; }
     const taraf = oturum.durum.get(ws);
