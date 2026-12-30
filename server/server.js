@@ -2510,6 +2510,57 @@ const SISTEMLER = [];
 /** Modul ornekleri (import edilmis mod nesneleri) - yeniden kurmak icin saklanir. */
 const SISTEM_MODULLERI = new Map();
 
+
+/**
+ * Same-socket zone transfer helper for event arenas (ctf_arena, sook_ctf, survival_colosseum)
+ * and clean return home via existing bolgeGecisi(). Does NOT modify WORLD.zones on boot.
+ */
+function arenaZoneTransfer(ws, targetZoneId, pos, opts = {}) {
+  if (!ws?.isAuthed || !ws.char) return false;
+  const zid = String(targetZoneId ?? '');
+  if (!zid || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return false;
+  if (!opts.isArena && WORLD?.zones?.[zid]) {
+    return bolgeGecisi(ws, zid, { x: pos.x, z: pos.z, y: pos.y ?? 0 });
+  }
+  const ch = ws.char;
+  const oldZone = ws.zoneId;
+  try { bacakDurdur?.(ch); } catch { /* ignore */ }
+  ws.savas = null;
+  ws.hedefId = null;
+  if (oldZone && zones.has(oldZone) && oldZone !== zid) {
+    zones.get(oldZone).delete(ws);
+    try { WORLDSIM?.oyuncuCik?.(ws); } catch { /* ignore */ }
+    broadcast(oldZone, 'state.delta', { rem: [ws.entityId] }, ws);
+  }
+  ch.x = Number(pos.x);
+  ch.z = Number(pos.z);
+  ch.y = Number(pos.y ?? 0);
+  ch.zone = zid;
+  ws.zoneId = zid;
+  if (!zones.has(zid)) zones.set(zid, new Set());
+  const peers = [];
+  for (const other of zones.get(zid)) {
+    if (other && other !== ws && other.isAuthed && other.char) {
+      peers.push(entityPayload(other.char, other.entityId));
+    }
+  }
+  zones.get(zid).add(ws);
+  frame(ws, 'zone.transfer', { zoneId: zid });
+  const selfEnt = entityPayload(ch, ws.entityId);
+  frame(ws, 'zone.init', {
+    zoneId: zid,
+    zoneName: String(opts.name ?? zid),
+    kind: String(opts.kind ?? 'field'),
+    tick: typeof tik === 'function' ? tik() : 0,
+    serverTime: now(),
+    self: selfPayload(ch, ws.entityId),
+    entities: [selfEnt, ...peers],
+  });
+  broadcast(zid, 'state.delta', { add: [selfEnt] }, ws);
+  try { girisKareleriYolla(ws, 'arena gecisi'); } catch { /* ignore */ }
+  return true;
+}
+
 function sistemCtx() {
   return {
     world: WORLDSIM, combat: COMBAT, frame, broadcast, log,
@@ -2582,6 +2633,7 @@ function sistemCtx() {
     bacakKur,
     bacakDurdur,
     oyuncuHizi,
+    arenaZoneTransfer,
     bolgeTanimi,
   };
 }

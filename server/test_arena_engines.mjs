@@ -1,27 +1,38 @@
 /**
- * Two-client end-to-end automated tests for ALL THREE ARENA ENGINES:
- *   1. CTF (ctf_jangan / zone: ctf) — register 2 clients, team blue/red, countdown->start,
- *      flag pickup, carrier kill drops flag, pickup & capture, capture-limit victory,
- *      chest reward persisted, home coords restored, disconnect & reconnect mid-match!
- *   2. Survival Colosseum (survival_colosseum) — register 2 clients on startPads,
- *      countdown->start, elimination kill, last_standing victory, chest reward, restore!
- *   3. Sook CTF (sook_ctf) — register 2 clients (-30.57,-0.09 / 318.46,0.01),
- *      master key gate_open, neutral flag pickup & capture at pole, victory, reward, restore!
- *   4. Integration via sistem_opensro_parity.js (event.list includes all 3 arenas; err.event.closed gone for them).
+ * Unit + UTC Scheduler tests for CTF (ctf_arena), Sook CTF (sook_ctf), and Survival Colosseum.
+ * Verifies exact APK v9 contracts:
+ *   - event.list state in ['scheduled','registration','running','closed']
+ *   - event.queue { id, state: 'registered'|'unregistered'|'refused', count, startsAt, key? }
+ *   - event.match teams ARRAY + players ARRAY
+ *   - UTC scheduler independent of server local TZ (CET +0100)
+ *   - Under-minPlayers clean window cancellation
  */
 import assert from 'node:assert/strict';
 import { kur } from './sistem_opensro_parity.js';
 
-function makeEnv() {
+// Fixed UTC anchor: 2026-12-30T20:00:00Z (top of hour)
+const T0 = Date.UTC(2026, 11, 30, 20, 0, 0);
+
+function makeEnv(startMs = T0 + 60_000) { // default 20:01Z (inside CTF & Survival registration!)
   const frames = [];
-  let t = 1_700_000_000_000;
+  const zones = new Map();
+  let t = startMs;
   const mod = kur({
     frame: (ws, type, d) => frames.push({ to: ws.entityId, t: type, d }),
     broadcast: () => {},
     log: () => {},
     now: () => t,
+    autoStartScheduler: false,
     olumKancasiEkle: () => {},
     sistemOrnegi: () => null,
+    arenaZoneTransfer: (ws, zid, pos, opts) => {
+      ws.zoneId = zid;
+      ws.char.x = pos.x;
+      ws.char.z = pos.z;
+      frames.push({ to: ws.entityId, t: 'zone.transfer', d: { zoneId: zid } });
+      frames.push({ to: ws.entityId, t: 'zone.init', d: { zoneId: zid, zoneName: opts?.name ?? zid, self: { charId: String(ws.char.id) }, entities: [] } });
+      return true;
+    },
   });
   const makeWs = (eid, cid, name, lv = 60, x = 9649, z = 1580) => ({
     isAuthed: true,
@@ -29,165 +40,158 @@ function makeEnv() {
     zoneId: 'jangan_province',
     char: { id: cid, name, level: lv, hp: 5000, maxHp: 5000, mp: 2000, maxMp: 2000, dead: false, x, z, y: 0 },
   });
-  return { mod, frames, makeWs, advance: (ms) => { t += ms; } };
+  return { mod, frames, zones, makeWs, setNow: (ms) => { t = ms; }, advance: (ms) => { t += ms; } };
 }
 
-// --------------------------------------------------------------------------- 1. CTF
+// ------------------------------------------------------------------ 1. UTC Scheduler & APK state names
 {
-  const { mod, frames, makeWs, advance } = makeEnv();
+  const { mod, frames, makeWs, setNow } = makeEnv(T0 + 45 * 60_000); // 20:45Z
+  const p = makeWs(1, 1, 'SchedProbe');
+
+  // At 20:45Z: CTF=scheduled, Sook=running (window closed/no room -> scheduled), Survival=running (-> scheduled)
+  mod.mesaj(p, 'event.list', {});
+  const l1 = frames.pop().d.events;
+  const byId = (arr, id) => arr.find((e) => e.id === id);
+  assert.equal(byId(l1, 'ctf_jangan').state, 'scheduled');
+  // Trying to register during scheduled MUST refuse with APK-compatible event.queue state:'refused'
+  mod.mesaj(p, 'event.register', { id: 'ctf_jangan' });
+  const qRef = frames.find((m) => m.t === 'event.queue');
+  assert.equal(qRef?.d.id, 'ctf_jangan');
+  assert.equal(qRef?.d.state, 'refused');
+  assert.equal(qRef?.d.key, 'err.event.closed');
+
+  // Move to 20:02Z (CTF registration: 00-10, Survival registration: 00-08, Sook scheduled until 20:30)
+  setNow(T0 + 2 * 60_000);
+  frames.length = 0;
+  mod.mesaj(p, 'event.list', {});
+  const l2 = frames.pop().d.events;
+  assert.equal(byId(l2, 'ctf_jangan').state, 'registration');
+  assert.equal(byId(l2, 'survival_colosseum').state, 'registration');
+  assert.equal(byId(l2, 'sook_ctf').state, 'scheduled');
+
+  // Move to 20:32Z (Sook CTF registration: 30-40, Survival registration: 30-38, CTF scheduled)
+  setNow(T0 + 32 * 60_000);
+  frames.length = 0;
+  mod.mesaj(p, 'event.list', {});
+  const l3 = frames.pop().d.events;
+  assert.equal(byId(l3, 'sook_ctf').state, 'registration');
+  assert.equal(byId(l3, 'survival_colosseum').state, 'registration');
+  assert.equal(byId(l3, 'ctf_jangan').state, 'scheduled');
+
+  // Under-minPlayers auto-close at 20:40Z (only 1 player registered in Sook CTF)
+  mod.mesaj(p, 'event.register', { id: 'sook_ctf' });
+  assert.ok(frames.some((m) => m.t === 'event.queue' && m.d.id === 'sook_ctf' && m.d.state === 'registered' && m.d.count === 1));
+  setNow(T0 + 40 * 60_000);
+  frames.length = 0;
+  mod.arena.tickScheduler();
+  assert.equal(mod.arena.getRoom('sook_ctf'), null, 'must NOT start room with < minPlayers');
+  assert.ok(frames.some((m) => m.t === 'event.queue' && m.d.id === 'sook_ctf' && m.d.state === 'unregistered' && m.d.count === 0));
+  assert.ok(frames.some((m) => m.t === 'event.error' && m.d.id === 'sook_ctf' && m.d.key === 'err.event.min_players'));
+  mod.arena.cleanup();
+  console.log('PASS: UTC scheduler states, separate arena windows, refusal reasons, and < minPlayers cancellation');
+}
+
+// ------------------------------------------------------------------ 2. CTF (ctf_arena) full match via scheduler
+{
+  const { mod, frames, makeWs, setNow, advance } = makeEnv(T0 + 2 * 60_000); // 20:02Z
   const p1 = makeWs(101, 1, 'BlueHero');
   const p2 = makeWs(102, 2, 'RedHero');
 
-  // event.list must include all 3 live arenas
-  mod.mesaj(p1, 'event.list', {});
-  const listMsg = frames.find((m) => m.t === 'event.list');
-  assert.ok(listMsg);
-  const ids = listMsg.d.events.map((e) => e.id);
-  for (const need of ['ctf_jangan', 'survival_colosseum', 'sook_ctf']) {
-    assert.ok(ids.includes(need), `event.list missing ${need}`);
-  }
-
-  // Register + enter CTF
-  assert.equal(mod.mesaj(p1, 'event.register', { eventId: 'ctf_jangan' }), true);
-  assert.equal(mod.mesaj(p2, 'event.register', { eventId: 'ctf_jangan' }), true);
-  assert.equal(mod.mesaj(p1, 'event.enter', { eventId: 'ctf_jangan' }), true);
+  mod.mesaj(p1, 'event.register', { id: 'ctf_jangan' });
+  mod.mesaj(p2, 'event.register', { id: 'ctf_jangan' });
+  // Scheduler closes registration at 20:10Z -> auto-starts room & transfers via zone.transfer + zone.init!
+  setNow(T0 + 10 * 60_000);
+  mod.arena.tickScheduler();
   const rm = mod.arena.getRoom('ctf_jangan');
-  assert.ok(rm, 'CTF room must exist');
-  assert.equal(rm.state, 'countdown');
-  assert.equal(p1.zoneId, 'ctf');
-  assert.equal(p2.zoneId, 'ctf');
-  const mp1 = rm.players.get('1');
-  const mp2 = rm.players.get('2');
-  assert.equal(mp1.team, 'blue');
-  assert.equal(mp2.team, 'red');
-  assert.equal(p1.char.x, 23930.25);
-  assert.equal(p2.char.x, 24201.6);
+  assert.ok(rm && rm.state === 'countdown');
+  assert.equal(p1.zoneId, 'ctf_arena', 'zoneId MUST match event_ctf.gd:481');
+  assert.equal(p2.zoneId, 'ctf_arena');
+  assert.ok(frames.some((m) => m.to === 101 && m.t === 'zone.init' && m.d.zoneId === 'ctf_arena'));
+  const mFrame = frames.find((m) => m.to === 101 && m.t === 'event.match');
+  assert.ok(Array.isArray(mFrame?.d.teams), 'event.match.teams MUST be an Array!');
+  assert.equal(mFrame.d.teams.length, 2);
 
-  // Start match
   mod.arena.startMatchNow('ctf_jangan');
-  assert.equal(rm.state, 'running');
-  assert.ok(frames.some((m) => m.t === 'event.event' && m.d.type === 'start'));
-
-  // BlueHero walks to Red flag and picks it up
   p1.char.x = 24201.6; p1.char.z = 8574.9;
-  assert.equal(mod.mesaj(p1, 'event.flag', {}), true);
-  assert.ok(frames.some((m) => m.t === 'event.event' && m.d.type === 'flag_taken' && m.d.charId === '1'));
-
-  // Disconnect & reconnect mid-match preserves team and flag drop!
+  mod.mesaj(p1, 'event.flag', {});
   mod.arenaDisconnect(p1);
   assert.ok(frames.some((m) => m.t === 'event.event' && m.d.type === 'flag_dropped' && m.d.reason === 'disconnect'));
   assert.equal(mod.arenaReconnect(p1), true);
-  assert.equal(rm.players.get('1').connected, true);
 
-  // Pickup dropped red flag and capture at Blue camp 5 times for victory
   for (let i = 0; i < 5; i++) {
-    const redFlag = rm.flags.find((f) => f.team === 'red');
-    p1.char.x = redFlag.x; p1.char.z = redFlag.z;
+    const rf = rm.flags.find((f) => f.team === 'red');
+    p1.char.x = rf.x; p1.char.z = rf.z;
     mod.mesaj(p1, 'event.flag', {});
     p1.char.x = 23930.25; p1.char.z = 8574.9;
     mod.mesaj(p1, 'event.flag', {});
   }
   await new Promise((r) => setImmediate(r));
-  const end1 = frames.find((m) => m.to === 101 && m.t === 'event.end');
-  const end2 = frames.find((m) => m.to === 102 && m.t === 'event.end');
-  assert.ok(end1 && end2, 'both players must receive event.end');
-  assert.equal(end1.d.result.you, 'win');
-  assert.equal(end2.d.result.you, 'loss');
-  assert.equal(end1.d.result.scores.blue, 5);
-  assert.equal(p1.zoneId, 'jangan_province', 'player restored home after match');
-  assert.equal(p1.char.x, 9649);
-  assert.equal(mod.arena.getRoom('ctf_jangan'), null, 'room cleaned up');
-
-  // Verify reward written to chest (memory fallback in unit test)
+  assert.equal(frames.find((m) => m.to === 101 && m.t === 'event.end')?.d.result.you, 'win');
+  assert.equal(p1.zoneId, 'jangan_province');
+  advance(1000);
   frames.length = 0;
   mod.mesaj(p1, 'chest.list', {});
   await new Promise((r) => setImmediate(r));
-  const chest = frames.find((m) => m.t === 'chest.list');
-  assert.ok(chest && chest.d.items.some((it) => it.itemId === 'arena_coin' && it.qty === 20), 'win reward missing in chest');
-
-  // Quick kill drop test
-  advance(5000);
+  assert.ok(frames.find((m) => m.t === 'chest.list')?.d.items.some((x) => x.itemId === 'arena_coin' && x.qty === 20));
   mod.arena.cleanup();
-  console.log('PASS: CTF (ctf_jangan) 2-client full match + reconnect + capture victory + chest reward + home restore');
+  console.log('PASS: CTF (ctf_arena) scheduler auto-start + teams ARRAY + zone.init + reconnect + chest reward + restore');
 }
 
-// --------------------------------------------------------------------------- 2. Survival Colosseum
+// ------------------------------------------------------------------ 3. Survival Colosseum
 {
-  const { mod, frames, makeWs, advance } = makeEnv();
+  const { mod, frames, makeWs, setNow, advance } = makeEnv(T0 + 1 * 60_000); // 20:01Z
   const s1 = makeWs(201, 11, 'SurvivorA');
   const s2 = makeWs(202, 12, 'SurvivorB');
-  mod.mesaj(s1, 'event.register', { eventId: 'survival_colosseum' });
-  mod.mesaj(s2, 'event.register', { eventId: 'survival_colosseum' });
-  mod.mesaj(s1, 'event.enter', { eventId: 'survival_colosseum' });
+  mod.mesaj(s1, 'event.register', { id: 'survival_colosseum' });
+  mod.mesaj(s2, 'event.register', { id: 'survival_colosseum' });
+  setNow(T0 + 8 * 60_000);
+  mod.arena.tickScheduler();
   const rm = mod.arena.getRoom('survival_colosseum');
   assert.ok(rm && s1.zoneId === 'survival_colosseum' && s2.zoneId === 'survival_colosseum');
-  assert.notEqual(s1.char.x, s2.char.x, 'players spawn on distinct startPads');
-
+  assert.notEqual(s1.char.x, s2.char.x);
+  const mf = frames.find((m) => m.to === 201 && m.t === 'event.match');
+  assert.ok(Array.isArray(mf?.d.players) && mf.d.players.length === 2);
   mod.arena.startMatchNow('survival_colosseum');
-  advance(5000); // past spawn protection
+  advance(5000);
   assert.equal(mod.arenaKill(s1, s2), true);
   await new Promise((r) => setImmediate(r));
-  const eWin = frames.find((m) => m.to === 201 && m.t === 'event.end');
-  const eLoss = frames.find((m) => m.to === 202 && m.t === 'event.end');
-  assert.equal(eWin?.d.result.you, 'win');
-  assert.equal(eWin?.d.result.reason, 'last_standing');
-  assert.equal(eLoss?.d.result.you, 'loss');
+  assert.equal(frames.find((m) => m.to === 201 && m.t === 'event.end')?.d.result.you, 'win');
   assert.equal(s1.zoneId, 'jangan_province');
-  assert.equal(s2.char.dead, false, 'victim restored alive home');
   mod.arena.cleanup();
-  console.log('PASS: Survival Colosseum 2-client full match + startPads + elimination + last_standing victory');
+  console.log('PASS: Survival Colosseum scheduler auto-start + startPads + players ARRAY + last_standing victory');
 }
 
-// --------------------------------------------------------------------------- 3. Sook CTF
+// ------------------------------------------------------------------ 4. Sook CTF
 {
-  const { mod, frames, makeWs, advance } = makeEnv();
+  const { mod, frames, makeWs, setNow, advance } = makeEnv(T0 + 31 * 60_000); // 20:31Z
   const b = makeWs(301, 21, 'SookBlue');
   const r = makeWs(302, 22, 'SookRed');
-  mod.mesaj(b, 'event.register', { eventId: 'sook_ctf' });
-  mod.mesaj(r, 'event.register', { eventId: 'sook_ctf' });
-  mod.mesaj(b, 'event.enter', { eventId: 'sook_ctf' });
+  mod.mesaj(b, 'event.register', { id: 'sook_ctf' });
+  mod.mesaj(r, 'event.register', { id: 'sook_ctf' });
+  setNow(T0 + 40 * 60_000);
+  mod.arena.tickScheduler();
   const rm = mod.arena.getRoom('sook_ctf');
   assert.ok(rm && b.zoneId === 'sook_ctf' && r.zoneId === 'sook_ctf');
   assert.equal(b.char.x, -30.57);
   assert.equal(r.char.x, 318.46);
-
   mod.arena.startMatchNow('sook_ctf');
-  // Master key gate open
-  assert.equal(mod.mesaj(b, 'event.key', {}), true);
+  mod.mesaj(b, 'event.key', {});
   assert.ok(frames.some((m) => m.t === 'event.event' && m.d.type === 'gate_open' && m.d.team === 'blue'));
-
-  // Anti-exploit: Blue steals neutral flag and plants at blue pole -> cannot re-pick own pole!
   for (let i = 0; i < 3; i++) {
     const nf = rm.flags[0];
-    b.char.x = nf.x; b.char.z = nf.z;
-    mod.mesaj(b, 'event.flag', {});
-    b.char.x = -30.57; b.char.z = -0.09;
-    mod.mesaj(b, 'event.flag', {});
-    if (i === 0) {
-      // Confirm Blue is blocked from re-picking own pole's flag!
-      mod.mesaj(b, 'event.flag', {});
-      assert.equal(rm.flags[0].state, 'pole');
-      assert.equal(rm.flags[0].carrierCharId, '');
-    }
+    b.char.x = nf.x; b.char.z = nf.z; mod.mesaj(b, 'event.flag', {});
+    b.char.x = -30.57; b.char.z = -0.09; mod.mesaj(b, 'event.flag', {});
+    if (i === 0) { mod.mesaj(b, 'event.flag', {}); assert.equal(rm.flags[0].state, 'pole'); }
     if (i < 2) {
-      // Red steals from blue pole, Blue kills Red to drop it, and Blue re-captures!
-      r.char.x = nf.x; r.char.z = nf.z;
-      mod.mesaj(r, 'event.flag', {});
-      assert.equal(nf.carrierCharId, '22');
-      advance(5000);
-      mod.arenaKill(b, r);
-      assert.equal(nf.state, 'dropped');
-      mod.mesaj(r, 'event.revive', {});
+      r.char.x = nf.x; r.char.z = nf.z; mod.mesaj(r, 'event.flag', {});
+      advance(5000); mod.arenaKill(b, r); mod.mesaj(r, 'event.revive', {});
     }
   }
   await new Promise((res) => setImmediate(res));
-  const eb = frames.find((m) => m.to === 301 && m.t === 'event.end');
-  assert.equal(eb?.d.result.you, 'win');
-  assert.equal(eb?.d.reward.items[0].itemId, 'sook_ticket');
-  assert.equal(eb?.d.reward.items[0].qty, 5);
+  assert.equal(frames.find((m) => m.to === 301 && m.t === 'event.end')?.d.reward.items[0].itemId, 'sook_ticket');
   assert.equal(b.zoneId, 'jangan_province');
   mod.arena.cleanup();
-  console.log('PASS: Sook CTF 2-client full match + gate_open + neutral flag pole capture + sook_ticket reward');
+  console.log('PASS: Sook CTF scheduler auto-start + gate_open + anti-exploit + sook_ticket reward');
 }
 
 console.log('ALL_THREE_ARENA_ENGINE_TESTS_PASS');

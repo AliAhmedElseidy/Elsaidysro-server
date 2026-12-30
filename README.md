@@ -9,7 +9,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Staging-first deployment; production changes require explicit approval.
 
 ## Current Baseline (2026-12-30 — Phase 23)
-- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `101320`, `pm2-root.service` enabled, `Hwan 1.5x` + `3` Arenas + `borsa` no-mock LIVE).
+- Backend: Node.js `1.0.0-son`, 10 Hz world loop, PM2 `sro-mobile` (PID `155919`, `pm2-root.service` enabled, `Hwan 1.5x` + `3` Arenas w/ UTC scheduler + `zone.init` + `borsa` no-mock LIVE).
 - Active parity modules: `sistem_pvp.js`, `sistem_market.js` (atomic SQL tx), `sistem_opensro_parity.js`.
 - Staged security module (`gh_only=7`, NOT enabled on live): `server/guard/*`.
 - Database: Microsoft SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).

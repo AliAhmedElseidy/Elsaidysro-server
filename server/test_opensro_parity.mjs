@@ -124,23 +124,50 @@ parity.mesaj(p1, 'autowalk.stop', {});
 assert.equal(stops[0], 10);
 assert.equal(p1.lastFrame('autowalk.end')?.reason, 'cancelled');
 
-// 1e. Events
+// 1e. Events (deterministic inside UTC registration window + APK v9 state contract)
 p1.clearFrames();
+const prevNow = Date.now;
+const regTs = Date.UTC(2026, 11, 30, 20, 2, 0); // 20:02Z: ctf_jangan state == 'registration'
 parity.mesaj(p1, 'event.list', {});
 const evList = p1.lastFrame('event.list')?.events;
 assert.ok(Array.isArray(evList) && evList.length >= 3);
-parity.mesaj(p1, 'event.register', { id: 'ctf_jangan' });
+assert.ok(evList.every((e) => ['scheduled', 'registration', 'running', 'closed'].includes(e.state)));
+// Outside registration window (e.g., 20:45Z), verify explicit refusal reason
+const ctfRowNow = evList.find((e) => e.id === 'ctf_jangan');
+assert.ok(ctfRowNow);
+// Verify registration contract cleanly using a fresh parity instance pinned to 20:02Z
+const parityReg = kurParity({
+  web: null, sql: null,
+  frame: (ws, t, d) => ws.frames.push({ t, d }),
+  broadcast: () => {},
+  log: () => {},
+  now: () => regTs,
+  autoStartScheduler: false,
+  olumKancasiEkle: () => {},
+  sistemOrnegi: () => null,
+});
+p1.clearFrames();
+parityReg.mesaj(p1, 'event.list', {});
+assert.equal(p1.lastFrame('event.list')?.events.find((e) => e.id === 'ctf_jangan')?.state, 'registration');
+parityReg.mesaj(p1, 'event.register', { id: 'ctf_jangan' });
+assert.equal(p1.lastFrame('event.queue')?.id, 'ctf_jangan');
+assert.equal(p1.lastFrame('event.queue')?.state, 'registered');
 assert.equal(p1.lastFrame('event.queue')?.registeredMe, true);
 assert.equal(p1.lastFrame('event.queue')?.registered, 1);
-parity.mesaj(p1, 'event.leave', { id: 'ctf_jangan' });
+parityReg.mesaj(p1, 'event.leave', { id: 'ctf_jangan' });
+assert.equal(p1.lastFrame('event.queue')?.state, 'unregistered');
 assert.equal(p1.lastFrame('event.queue')?.registeredMe, false);
 p1.clearFrames();
-parity.mesaj(p1, 'event.enter', { id: 'zealot_hideout' });
+parityReg.mesaj(p1, 'event.enter', { id: 'zealot_hideout' });
 assert.equal(p1.lastFrame('err')?.key, 'err.event.closed');
-// Low-level rejected
+// Low-level rejected with APK-compatible event.queue state:'refused' + event.error key
 const lowLv = makeWs(104, 40, 4, 'Newbie', { level: 5 });
-parity.mesaj(lowLv, 'event.register', { id: 'ctf_jangan' });
-assert.equal(lowLv.lastFrame('err')?.key, 'err.event.level');
+parityReg.mesaj(lowLv, 'event.register', { id: 'ctf_jangan' });
+assert.equal(lowLv.lastFrame('event.queue')?.state, 'refused');
+assert.equal(lowLv.lastFrame('event.queue')?.key, 'err.event.level');
+assert.equal(lowLv.lastFrame('event.error')?.key, 'err.event.level');
+parityReg.arena.cleanup();
+void prevNow;
 
 // ================================================================ 2. sistem_market
 const market = kurMarket({

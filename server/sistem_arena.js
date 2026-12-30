@@ -1,33 +1,45 @@
 /**
- * sistem_arena.js — Authoritative Three-Arena Match Engine (CTF, Survival Colosseum, Sook CTF)
+ * sistem_arena.js — Authoritative Event Scheduler & Three-Arena Engine
+ * (CTF, Sook CTF, Survival Colosseum)
  *
- * Clean-room independent Node.js implementation matching the EXACT existing APK v9 wire contract
- * verified in scripts/event_ctf.gd (zero APK rebuild, zero AGPL code):
- *   c2s: event.list, event.register, event.leave, event.enter, event.flag, event.key, event.revive
- *   s2c: event.list, event.queue, event.transfer, event.match, event.event, event.end, event.error
+ * Clean-room independent Node.js implementation (zero AGPL code) matching the
+ * EXACT APK v9 wire contracts verified directly in:
+ *   - scripts/ui/event_window.gd (requires state == "registration" to enable Register)
+ *   - scripts/event_ctf.gd       (event.list, event.queue {id,state,count,startsAt,key},
+ *                                 event.match with teams ARRAY + players ARRAY,
+ *                                 event.event, event.end, event.error,
+ *                                 _on_zone_init expects zoneId in ["ctf_arena","sook_ctf","survival_colosseum"])
+ *   - scripts/ui/arena_window.gd (event.queue state "registered" -> "queued")
+ *   - server/bolge.js            (same-socket zone.transfer -> zone.init)
  *
- * Coordinates come VERBATIM from APK v9 assets/data/zones.json (elsaidy_s6_p25_arenas.pck):
- *   - ctf_jangan        (zone: ctf)                Path Of Thunder Bird S camps (23930.25,8574.9 / 24201.6,8574.9)
- *   - survival_colosseum(zone: survival_colosseum) 10 verified startPads around (29232.01,2160.01)
- *   - sook_ctf          (zone: sook_ctf)           Blue (-30.57,-0.09) / Red (318.46,0.01), regionId 32777
+ * TIMEZONE CONTRACT:
+ *   All scheduler windows and epoch timestamps (startsAt, nextAt, endsAt) are strictly UTC ms
+ *   (Date.now() / epoch math). Server OS local TZ (e.g., CET +0100) NEVER shifts event windows.
+ *
+ * Coordinates verified verbatim from APK v9 assets/data/zones.json (elsaidy_s6_p25_arenas.pck).
  */
+
+export const VALID_LIST_STATES = Object.freeze(['scheduled', 'registration', 'running', 'closed']);
 
 export const ARENA_DEFS = Object.freeze({
   ctf_jangan: {
     id: 'ctf_jangan',
     type: 'ctf',
     name: 'Capture The Flag',
-    zone: 'ctf',
+    zoneId: 'ctf_arena',       // matches event_ctf.gd:481 & zones.json key
+    zoneDir: 'ctf',
     minLevel: 20,
     maxLevel: 80,
     minPlayers: 2,
     maxPlayers: 32,
     countdownMs: 10_000,
-    matchMs: 1_200_000,
+    matchMs: 1_200_000,        // 20 min
     respawnSec: 5,
     capturesToWin: 5,
     carrySec: 60,
     teamBased: true,
+    // UTC schedule: every 60 min, opens at :00 for 10 min registration -> 20 min match
+    schedule: { enabled: true, cycleMin: 60, offsetMin: 0, regMin: 10 },
     camps: {
       blue: { x: 23930.25, z: 8574.9, y: 99.0, radius: 10 },
       red: { x: 24201.6, z: 8574.9, y: 99.0, radius: 10 },
@@ -39,21 +51,53 @@ export const ARENA_DEFS = Object.freeze({
     rewardWin: [{ itemId: 'arena_coin', qty: 20 }],
     rewardLose: [{ itemId: 'arena_coin', qty: 5 }],
   },
+  sook_ctf: {
+    id: 'sook_ctf',
+    type: 'sook_ctf',
+    name: 'Sook Capture the Flag',
+    zoneId: 'sook_ctf',
+    zoneDir: 'sook_ctf',
+    regionId: 32777,
+    minLevel: 20,
+    maxLevel: 80,
+    minPlayers: 2,
+    maxPlayers: 32,
+    countdownMs: 10_000,
+    matchMs: 1_200_000,        // 20 min
+    respawnSec: 5,
+    capturesToWin: 3,
+    carrySec: 60,
+    teamBased: true,
+    // UTC schedule: every 60 min, opens at :30 for 10 min registration -> 20 min match
+    schedule: { enabled: true, cycleMin: 60, offsetMin: 30, regMin: 10 },
+    camps: {
+      blue: { x: -30.57, z: -0.09, y: 0.0, radius: 10 },
+      red: { x: 318.46, z: 0.01, y: 0.0, radius: 10 },
+    },
+    flags: [
+      { team: 'neutral', homeX: 143.95, homeZ: 0.0 },
+    ],
+    rewardWin: [{ itemId: 'sook_ticket', qty: 5 }],
+    rewardLose: [{ itemId: 'sook_ticket', qty: 2 }],
+  },
   survival_colosseum: {
     id: 'survival_colosseum',
     type: 'survival',
     name: 'Survival Colosseum',
-    zone: 'survival_colosseum',
+    zoneId: 'survival_colosseum',
+    zoneDir: 'survival_colosseum',
     minLevel: 20,
     maxLevel: 80,
     minPlayers: 2,
     maxPlayers: 10,
     countdownMs: 10_000,
-    matchMs: 600_000,
+    matchMs: 600_000,          // 10 min
     respawnSec: 5,
     capturesToWin: 0,
     carrySec: 0,
     teamBased: false,
+    // UTC schedule: every 30 min, opens at :00/:30 for 8 min registration -> 10 min FFA match
+    schedule: { enabled: true, cycleMin: 30, offsetMin: 0, regMin: 8 },
     center: { x: 29232.01, z: 2160.01, y: 0 },
     startPads: [
       { x: 29231.99, z: 2055.012, rotY: 0.0 },
@@ -70,37 +114,12 @@ export const ARENA_DEFS = Object.freeze({
     rewardWin: [{ itemId: 'arena_coin', qty: 25 }],
     rewardLose: [{ itemId: 'arena_coin', qty: 8 }],
   },
-  sook_ctf: {
-    id: 'sook_ctf',
-    type: 'sook_ctf',
-    name: 'Sook Capture the Flag',
-    zone: 'sook_ctf',
-    regionId: 32777,
-    minLevel: 20,
-    maxLevel: 80,
-    minPlayers: 2,
-    maxPlayers: 32,
-    countdownMs: 10_000,
-    matchMs: 1_200_000,
-    respawnSec: 5,
-    capturesToWin: 3,
-    carrySec: 60,
-    teamBased: true,
-    camps: {
-      blue: { x: -30.57, z: -0.09, y: 0.0, radius: 10 },
-      red: { x: 318.46, z: 0.01, y: 0.0, radius: 10 },
-    },
-    flags: [
-      { team: 'neutral', homeX: 143.95, homeZ: 0.0 },
-    ],
-    rewardWin: [{ itemId: 'sook_ticket', qty: 5 }],
-    rewardLose: [{ itemId: 'sook_ticket', qty: 2 }],
-  },
 });
 
 const INTERACT_RANGE_U = 18.0;
 const RECONNECT_GRACE_MS = 120_000;
 const SPAWN_PROTECT_MS = 3_000;
+const MIN_MS = 60_000;
 
 function distSq(ax, az, bx, bz) {
   const dx = Number(ax) - Number(bx);
@@ -108,11 +127,53 @@ function distSq(ax, az, bx, bz) {
   return dx * dx + dz * dz;
 }
 
+/** Compute deterministic UTC window state for an event definition at epoch `nowMs`. */
+export function computeScheduleWindow(def, nowMs, override = null) {
+  const s = { ...def.schedule, ...(override ?? {}) };
+  if (s.enabled === false) {
+    return { enabled: false, state: 'closed', regStart: 0, startsAt: 0, endsAt: 0, nextAt: 0, cycleKey: 'disabled' };
+  }
+  const cycleMs = Math.max(2, Number(s.cycleMin ?? 60)) * MIN_MS;
+  const offsetMs = Math.max(0, Number(s.offsetMin ?? 0)) * MIN_MS;
+  const regMs = Math.max(1, Number(s.regMin ?? 10)) * MIN_MS;
+  const matchMs = Math.max(MIN_MS, Number(s.matchMs ?? def.matchMs));
+
+  const shifted = nowMs - offsetMs;
+  const cycleIdx = Math.floor(shifted / cycleMs);
+  const regStart = cycleIdx * cycleMs + offsetMs;
+  const startsAt = regStart + regMs;     // registration closes & match starts
+  const endsAt = startsAt + matchMs;
+  const nextRegStart = (cycleIdx + 1) * cycleMs + offsetMs;
+
+  let state;
+  if (nowMs >= regStart && nowMs < startsAt) {
+    state = 'registration';
+  } else if (nowMs >= startsAt && nowMs < endsAt) {
+    state = 'running';
+  } else {
+    state = 'scheduled';
+  }
+  return {
+    enabled: true,
+    state,
+    regStart,
+    startsAt: state === 'registration' ? startsAt : nextRegStart,
+    matchStartsAt: startsAt,
+    endsAt,
+    nextAt: state === 'scheduled' ? nextRegStart : (state === 'running' ? nextRegStart : startsAt),
+    cycleKey: `${def.id}:${cycleIdx}`,
+  };
+}
+
 export function createArenaEngine(opts = {}) {
   const frame = opts.frame ?? (() => {});
   const log = opts.log ?? (() => {});
   const nowFn = opts.now ?? (() => Date.now());
-  const grantReward = opts.grantReward ?? (async () => true); // wired to WebCharChest in opensro_parity
+  const grantReward = opts.grantReward ?? (async () => true);
+  // Real same-socket zone transition hook (wired in server.js to arenaZoneTransfer / bolgeGecisi)
+  const moveToZone = opts.moveToZone ?? null;
+  const scheduleOverrides = opts.scheduleOverrides ?? {};
+  const autoStartScheduler = opts.autoStartScheduler !== false;
   const schedule = opts.schedule ?? ((fn, ms) => {
     const t = setTimeout(fn, ms);
     if (typeof t.unref === 'function') t.unref();
@@ -120,36 +181,66 @@ export function createArenaEngine(opts = {}) {
   });
   const cancelTimer = opts.cancelTimer ?? ((t) => { if (t) clearTimeout(t); });
 
-  const queues = new Map();       // eventId -> Map<charIdStr, ws>
-  const rooms = new Map();        // eventId -> room state
-  const charToRoom = new Map();   // charIdStr -> eventId
+  const queues = new Map();         // eventId -> Map<charIdStr, ws>
+  const rooms = new Map();          // eventId -> active room
+  const charToRoom = new Map();     // charIdStr -> eventId
+  const lastClosedCycle = new Map();// eventId -> cycleKey already finalized
   let nextRoomId = 1;
+  let tickTimer = null;
+
+  function getWindow(def, nowMs = nowFn()) {
+    return computeScheduleWindow(def, nowMs, scheduleOverrides[def.id]);
+  }
 
   function activeRoomForChar(charId) {
     const eid = charToRoom.get(String(charId));
     return eid ? rooms.get(eid) ?? null : null;
   }
 
+  function emitRefused(ws, evId, key, code = 'ERR_VALIDATION', startsAt = 0, count = 0) {
+    frame(ws, 'event.queue', {
+      id: evId,
+      eventId: evId,
+      state: 'refused',
+      key,
+      count,
+      registered: count,
+      registeredMe: false,
+      startsAt,
+    });
+    frame(ws, 'event.error', { id: evId, key, code });
+  }
+
   function listPayloadFor(ws) {
     const cid = String(ws.char?.id ?? '');
     const now = nowFn();
-    const hour = 3_600_000;
-    const nextHour = Math.ceil(now / hour) * hour;
     return Object.values(ARENA_DEFS).map((def) => {
+      const ov = scheduleOverrides[def.id];
+      const w = getWindow(def, now);
       const q = queues.get(def.id) ?? new Map();
       const rm = rooms.get(def.id);
+      let state = w.state;
+      if (rm) state = rm.state === 'ended' ? 'scheduled' : 'running';
+      else if (w.state === 'running' && lastClosedCycle.get(def.id) === w.cycleKey) {
+        // Registration window closed without enough players — show closed/scheduled cleanly
+        state = 'scheduled';
+      }
+      const minLv = Number(ov?.minLevel ?? def.minLevel);
+      const maxLv = Number(ov?.maxLevel ?? def.maxLevel);
+      const maxPl = Number(ov?.maxPlayers ?? def.maxPlayers);
       return {
         id: def.id,
         type: def.type,
         name: def.name,
-        enabled: true,
-        state: rm ? rm.state : (q.size > 0 ? 'registering' : 'scheduled'),
-        startsAt: rm?.startsAt ?? nextHour,
-        nextAt: nextHour,
-        endsAt: rm?.endsAt ?? nextHour + def.matchMs,
-        minLevel: def.minLevel,
-        maxLevel: def.maxLevel,
-        maxPlayers: def.maxPlayers,
+        enabled: w.enabled,
+        state,
+        startsAt: rm ? rm.startsAt : w.startsAt,
+        nextAt: rm ? w.nextAt : w.nextAt,
+        endsAt: rm ? rm.endsAt : w.endsAt,
+        minLevel: minLv,
+        maxLevel: maxLv,
+        maxPlayers: maxPl,
+        entry: { minLevel: minLv, maxLevel: maxLv, maxPlayers: maxPl },
         matchSec: Math.round(def.matchMs / 1000),
         capturesToWin: def.capturesToWin,
         registered: q.size + (rm ? rm.players.size : 0),
@@ -169,48 +260,61 @@ export function createArenaEngine(opts = {}) {
     }
   }
 
+  /**
+   * Matches scripts/event_ctf.gd:_on_match EXACTLY:
+   *   - teams MUST be an ARRAY of { team, name, score, hasKey, helmet, members: [...] }
+   *   - players ARRAY provides Survival Colosseum rankings/lives/eliminated
+   */
   function buildMatchPayload(rm, viewer) {
     const def = rm.def;
     const now = nowFn();
     const timerTarget = rm.state === 'countdown' ? rm.startsAt : rm.endsAt;
     const timerMs = Math.max(0, timerTarget - now);
 
-    const teams = def.teamBased
+    const teamGroups = def.teamBased
       ? {
-          blue: { score: rm.scores.blue, members: [] },
-          red: { score: rm.scores.red, members: [] },
+          blue: { team: 'blue', name: 'Blue Team', score: rm.scores.blue, hasKey: false, helmet: {}, members: [] },
+          red: { team: 'red', name: 'Red Team', score: rm.scores.red, hasKey: false, helmet: {}, members: [] },
         }
-      : {
-          ffa: { score: 0, members: [] },
-        };
-
+      : {};
+    const playersArr = [];
     let alive = 0;
+
     for (const p of rm.players.values()) {
       if (!p.eliminated && !p.dead) alive += 1;
-      const m = {
+      const member = {
         charId: p.charId,
         name: p.name,
-        team: p.team,
+        level: p.level,
         kills: p.kills,
         deaths: p.deaths,
         captures: p.captures,
-        returns: p.returns,
+        left: !p.connected,
         score: p.score,
-        alive: !p.eliminated && !p.dead,
-        hasKey: p.hasKey,
       };
-      if (def.teamBased) {
-        teams[p.team]?.members.push(m);
-      } else {
-        teams.ffa.members.push(m);
+      if (def.teamBased && teamGroups[p.team]) {
+        teamGroups[p.team].members.push(member);
+        if (p.hasKey) teamGroups[p.team].hasKey = true;
       }
+      playersArr.push({
+        charId: p.charId,
+        name: p.name,
+        kills: p.kills,
+        lives: p.eliminated ? 0 : 1,
+        eliminated: p.eliminated,
+        rank: null,
+        gate: '',
+      });
     }
+
+    const teamsArr = def.teamBased ? [teamGroups.blue, teamGroups.red] : [];
+    const carrying = rm.flags.some((f) => f.carrierCharId === viewer.charId);
 
     return {
       room: rm.roomId,
       eventId: def.id,
       type: def.type,
-      arena: def.zone,
+      arena: def.zoneId,
       state: rm.state,
       timerMs,
       startsAt: rm.startsAt,
@@ -219,9 +323,17 @@ export function createArenaEngine(opts = {}) {
       respawnSec: def.respawnSec,
       alive,
       total: rm.players.size,
-      you: { charId: viewer.charId, team: viewer.team, score: viewer.score },
+      you: {
+        charId: viewer.charId,
+        team: viewer.team,
+        carrying,
+        lives: viewer.eliminated ? 0 : 1,
+        eliminated: viewer.eliminated,
+        respawnInMs: viewer.dead && !viewer.eliminated ? def.respawnSec * 1000 : 0,
+      },
       scores: def.teamBased ? { blue: rm.scores.blue, red: rm.scores.red } : { ffa: viewer.score },
-      teams,
+      teams: teamsArr,       // ARRAY required by event_ctf.gd:525!
+      players: playersArr,   // ARRAY required by event_ctf.gd:577!
       flags: rm.flags.map((f) => ({
         team: f.team,
         state: f.state,
@@ -230,7 +342,8 @@ export function createArenaEngine(opts = {}) {
         x: f.x,
         z: f.z,
       })),
-      gates: rm.gates.map((g) => ({ team: g.team, open: g.open })),
+      gates: rm.gates.map((g) => ({ team: g.team, id: g.team, open: g.open })),
+      keyHolder: [...rm.players.values()].filter((p) => p.hasKey).map((p) => p.charId),
     };
   }
 
@@ -240,54 +353,43 @@ export function createArenaEngine(opts = {}) {
 
   function spawnPlayerAt(rm, p) {
     const def = rm.def;
-    let pt;
-    if (def.teamBased) {
-      pt = def.camps[p.team];
-    } else {
-      pt = def.startPads[p.padIdx % def.startPads.length];
-    }
+    const pt = def.teamBased ? def.camps[p.team] : def.startPads[p.padIdx % def.startPads.length];
+    p.dead = false;
+    p.protectedUntil = nowFn() + SPAWN_PROTECT_MS;
     if (p.ws?.char) {
-      p.ws.zoneId = def.zone;
-      p.ws.char.x = pt.x;
-      p.ws.char.z = pt.z;
       p.ws.char.dead = false;
       p.ws.char.hp = Math.max(1, Number(p.ws.char.maxHp ?? p.ws.char.hp ?? 1000));
       p.ws.char.mp = Math.max(1, Number(p.ws.char.maxMp ?? p.ws.char.mp ?? 500));
     }
-    p.dead = false;
-    p.protectedUntil = nowFn() + SPAWN_PROTECT_MS;
     if (p.ws && p.connected) {
-      frame(p.ws, 'event.transfer', {
-        eventId: def.id,
-        type: def.type,
-        zone: def.zone,
-        x: pt.x,
-        z: pt.z,
-        y: pt.y ?? 0,
-        team: p.team,
-        channel: 1,
-        forced: true,
-      });
+      if (typeof moveToZone === 'function') {
+        moveToZone(p.ws, def.zoneId, { x: pt.x, z: pt.z, y: pt.y ?? 0 }, { name: def.name, kind: 'field', isArena: true });
+      } else if (p.ws.char) {
+        p.ws.zoneId = def.zoneId;
+        p.ws.char.x = pt.x;
+        p.ws.char.z = pt.z;
+        frame(p.ws, 'zone.transfer', { zoneId: def.zoneId });
+      }
     }
   }
 
   function restorePlayerHome(p) {
     if (!p.ws?.char || !p.returnPos) return;
-    p.ws.zoneId = p.returnPos.zoneId;
-    p.ws.char.x = p.returnPos.x;
-    p.ws.char.z = p.returnPos.z;
     p.ws.char.dead = false;
     p.ws.char.hp = Math.max(1, Number(p.ws.char.maxHp ?? p.ws.char.hp ?? 1000));
     if (p.connected && p.ws.isAuthed) {
-      frame(p.ws, 'event.transfer', {
-        eventId: '',
-        type: 'return',
-        zone: p.returnPos.zoneId,
-        x: p.returnPos.x,
-        z: p.returnPos.z,
-        y: p.returnPos.y ?? 0,
-        forced: true,
-      });
+      if (typeof moveToZone === 'function') {
+        moveToZone(p.ws, p.returnPos.zoneId, { x: p.returnPos.x, z: p.returnPos.z, y: p.returnPos.y ?? 0 }, { isArena: false });
+      } else {
+        p.ws.zoneId = p.returnPos.zoneId;
+        p.ws.char.x = p.returnPos.x;
+        p.ws.char.z = p.returnPos.z;
+        frame(p.ws, 'zone.transfer', { zoneId: p.returnPos.zoneId });
+      }
+    } else {
+      p.ws.zoneId = p.returnPos.zoneId;
+      p.ws.char.x = p.returnPos.x;
+      p.ws.char.z = p.returnPos.z;
     }
   }
 
@@ -317,7 +419,6 @@ export function createArenaEngine(opts = {}) {
         else if (rm.scores.red > rm.scores.blue) winner = 'red';
         else winner = 'draw';
       } else {
-        // FFA Survival: last alive or highest score/kills
         const ranked = [...rm.players.values()].sort((a, b) => {
           if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
           if (b.score !== a.score) return b.score - a.score;
@@ -391,69 +492,6 @@ export function createArenaEngine(opts = {}) {
     }, rm.def.matchMs);
   }
 
-  function register(ws, d = {}) {
-    const evId = String(d?.id ?? d?.eventId ?? '').trim();
-    const def = ARENA_DEFS[evId];
-    if (!def) return false;
-    const cid = String(ws.char.id);
-    const q = queues.get(evId) ?? new Map();
-    queues.set(evId, q);
-
-    if (d?.cancel === true) {
-      q.delete(cid);
-      frame(ws, 'event.queue', { eventId: evId, registered: q.size, registeredMe: false, count: q.size });
-      return true;
-    }
-
-    if (activeRoomForChar(cid)) {
-      frame(ws, 'event.error', { key: 'err.event.already_in_match', code: 'ERR_BUSY' });
-      return true;
-    }
-    const lv = Number(ws.char?.level ?? 1);
-    if (lv < def.minLevel || lv > def.maxLevel) {
-      frame(ws, 'err', { code: 'ERR_REQ_LEVEL', key: 'err.event.level' });
-      return true;
-    }
-    if (q.size >= def.maxPlayers && !q.has(cid)) {
-      frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.event.full' });
-      return true;
-    }
-    q.set(cid, ws);
-    frame(ws, 'event.queue', { eventId: evId, registered: q.size, registeredMe: true, count: q.size });
-    return true;
-  }
-
-  function leave(ws, d = {}) {
-    const cid = String(ws.char.id);
-    const rm = activeRoomForChar(cid);
-    if (rm) {
-      const p = rm.players.get(cid);
-      if (p) {
-        // Drop flag if carrying
-        for (const f of rm.flags) {
-          if (f.carrierCharId === cid) {
-            f.state = 'dropped';
-            f.carrierCharId = '';
-            f.x = ws.char.x;
-            f.z = ws.char.z;
-            sendRoom(rm, 'event.event', { type: 'flag_dropped', team: f.team, charId: cid, reason: 'left' });
-          }
-        }
-        cancelTimer(p.respawnTimer);
-        rm.players.delete(cid);
-        charToRoom.delete(cid);
-        restorePlayerHome(p);
-      }
-      if (rm.players.size < rm.def.minPlayers && rm.state === 'running') {
-        finishMatch(rm, { reason: 'forfeit', cancelled: rm.players.size === 0 }).catch(() => {});
-      } else {
-        broadcastMatch(rm);
-      }
-      return true;
-    }
-    return register(ws, { ...(d ?? {}), cancel: true });
-  }
-
   function createRoomFromQueue(def, participants) {
     const now = nowFn();
     const flags = (def.flags ?? []).map((f) => ({
@@ -495,6 +533,7 @@ export function createArenaEngine(opts = {}) {
       const p = {
         charId: cid,
         name: String(pws.char.name ?? `P${cid}`),
+        level: Number(pws.char.level ?? 1),
         ws: pws,
         connected: true,
         disconnectedAt: 0,
@@ -529,37 +568,182 @@ export function createArenaEngine(opts = {}) {
     return rm;
   }
 
+  /**
+   * Called every 1s by scheduler (and deterministically in tests!).
+   * Closes registration windows, starts rooms if >= minPlayers, or cancels cleanly if < minPlayers.
+   */
+  function tickScheduler(nowMs = nowFn()) {
+    for (const def of Object.values(ARENA_DEFS)) {
+      const w = getWindow(def, nowMs);
+      if (!w.enabled || w.state !== 'running') continue;
+      if (rooms.has(def.id)) continue;
+      if (lastClosedCycle.get(def.id) === w.cycleKey) continue;
+
+      lastClosedCycle.set(def.id, w.cycleKey);
+      const q = queues.get(def.id);
+      if (!q || q.size === 0) continue;
+
+      // Filter connected, authed, alive players still eligible
+      const eligible = [];
+      for (const [cid, pws] of q.entries()) {
+        if (!pws?.isAuthed || !pws.char || pws.char.dead || activeRoomForChar(cid)) continue;
+        eligible.push(pws);
+      }
+      q.clear();
+
+      if (eligible.length < def.minPlayers) {
+        log?.(`arena window skipped (${def.id}): ${eligible.length}/${def.minPlayers} players`);
+        for (const pws of eligible) {
+          // Reset e.me = false in APK v9 (event_ctf.gd:461) AND display exact refusal reason!
+          frame(pws, 'event.queue', { id: def.id, eventId: def.id, state: 'unregistered', count: 0, startsAt: w.nextAt });
+          frame(pws, 'event.error', { id: def.id, key: 'err.event.min_players', code: 'ERR_VALIDATION' });
+        }
+        continue;
+      }
+
+      const maxPl = Number(scheduleOverrides[def.id]?.maxPlayers ?? def.maxPlayers);
+      const participants = eligible.slice(0, maxPl);
+      const overflow = eligible.slice(maxPl);
+      for (const pws of overflow) {
+        emitRefused(pws, def.id, 'err.event.full', 'ERR_BUSY', w.nextAt, participants.length);
+      }
+      createRoomFromQueue(def, participants);
+    }
+  }
+
+  function register(ws, d = {}) {
+    const evId = String(d?.id ?? d?.eventId ?? '').trim();
+    const def = ARENA_DEFS[evId];
+    if (!def) return false;
+    const cid = String(ws.char.id);
+    const q = queues.get(evId) ?? new Map();
+    queues.set(evId, q);
+    const ov = scheduleOverrides[def.id];
+    const w = getWindow(def);
+
+    if (d?.cancel === true) {
+      q.delete(cid);
+      frame(ws, 'event.queue', {
+        id: evId,
+        eventId: evId,
+        state: 'unregistered',
+        count: q.size,
+        registered: q.size,
+        registeredMe: false,
+        startsAt: w.startsAt,
+      });
+      return true;
+    }
+
+    if (!w.enabled || w.state !== 'registration' || rooms.has(evId)) {
+      emitRefused(ws, evId, 'err.event.closed', 'ERR_VALIDATION', w.nextAt, q.size);
+      return true;
+    }
+    if (activeRoomForChar(cid)) {
+      emitRefused(ws, evId, 'err.event.already_in_match', 'ERR_BUSY', w.startsAt, q.size);
+      return true;
+    }
+    if (ws.char?.dead) {
+      emitRefused(ws, evId, 'err.busy.downed', 'ERR_DEAD', w.startsAt, q.size);
+      return true;
+    }
+    if (ws.tezgahAcik || ws.ticaretAktif) {
+      emitRefused(ws, evId, 'err.busy.stall_open', 'ERR_BUSY', w.startsAt, q.size);
+      return true;
+    }
+    const minLv = Number(ov?.minLevel ?? def.minLevel);
+    const maxLv = Number(ov?.maxLevel ?? def.maxLevel);
+    const lv = Number(ws.char?.level ?? 1);
+    if (lv < minLv || lv > maxLv) {
+      emitRefused(ws, evId, 'err.event.level', 'ERR_REQ_LEVEL', w.startsAt, q.size);
+      return true;
+    }
+    const maxPl = Number(ov?.maxPlayers ?? def.maxPlayers);
+    if (q.size >= maxPl && !q.has(cid)) {
+      emitRefused(ws, evId, 'err.event.full', 'ERR_BUSY', w.startsAt, q.size);
+      return true;
+    }
+    q.set(cid, ws);
+    frame(ws, 'event.queue', {
+      id: evId,
+      eventId: evId,
+      state: 'registered',
+      count: q.size,
+      registered: q.size,
+      registeredMe: true,
+      startsAt: w.startsAt,
+    });
+    return true;
+  }
+
+  function leave(ws, d = {}) {
+    const cid = String(ws.char.id);
+    const rm = activeRoomForChar(cid);
+    if (rm) {
+      const p = rm.players.get(cid);
+      if (p) {
+        for (const f of rm.flags) {
+          if (f.carrierCharId === cid) {
+            f.state = 'dropped';
+            f.carrierCharId = '';
+            f.x = ws.char.x;
+            f.z = ws.char.z;
+            sendRoom(rm, 'event.event', { type: 'flag_dropped', team: f.team, charId: cid, reason: 'left' });
+          }
+        }
+        cancelTimer(p.respawnTimer);
+        rm.players.delete(cid);
+        charToRoom.delete(cid);
+        restorePlayerHome(p);
+      }
+      if (rm.players.size < rm.def.minPlayers && rm.state === 'running') {
+        finishMatch(rm, { reason: 'forfeit', cancelled: rm.players.size === 0 }).catch(() => {});
+      } else {
+        broadcastMatch(rm);
+      }
+      return true;
+    }
+    return register(ws, { ...(d ?? {}), cancel: true });
+  }
+
   function enter(ws, d = {}) {
     const evId = String(d?.id ?? d?.eventId ?? '').trim();
     const def = ARENA_DEFS[evId];
     if (!def) return false;
     const cid = String(ws.char.id);
-    if (activeRoomForChar(cid)) {
-      const rm = activeRoomForChar(cid);
-      broadcastMatch(rm);
+    const existingForChar = activeRoomForChar(cid);
+    if (existingForChar) {
+      broadcastMatch(existingForChar);
       return true;
     }
-    const existing = rooms.get(evId);
-    if (existing) {
-      frame(ws, 'event.error', { key: 'err.event.in_progress', code: 'ERR_BUSY' });
-      return true;
-    }
+    const w = getWindow(def);
     const q = queues.get(evId) ?? new Map();
+    if (!w.enabled || w.state !== 'registration') {
+      emitRefused(ws, evId, 'err.event.closed', 'ERR_VALIDATION', w.nextAt, q.size);
+      return true;
+    }
+    if (rooms.has(evId)) {
+      emitRefused(ws, evId, 'err.event.in_progress', 'ERR_BUSY', w.nextAt, q.size);
+      return true;
+    }
     if (!q.has(cid)) {
-      register(ws, { eventId: evId });
+      register(ws, { id: evId });
     }
     if (q.size < def.minPlayers) {
       frame(ws, 'event.queue', {
+        id: evId,
         eventId: evId,
-        registered: q.size,
-        registeredMe: true,
-        need: def.minPlayers,
+        state: 'registered',
         count: q.size,
+        need: def.minPlayers,
+        startsAt: w.startsAt,
       });
       return true;
     }
-    const participants = [...q.values()].slice(0, def.maxPlayers);
+    const maxPl = Number(scheduleOverrides[def.id]?.maxPlayers ?? def.maxPlayers);
+    const participants = [...q.values()].slice(0, maxPl);
     for (const pws of participants) q.delete(String(pws.char.id));
+    lastClosedCycle.set(def.id, w.cycleKey);
     createRoomFromQueue(def, participants);
     return true;
   }
@@ -581,7 +765,6 @@ export function createArenaEngine(opts = {}) {
     const pz = Number(ws.char.z ?? 0);
     const ownCamp = def.camps[p.team];
 
-    // 1. If carrying a flag -> try capture at own camp!
     const carried = rm.flags.find((f) => f.carrierCharId === cid);
     if (carried) {
       if (distSq(px, pz, ownCamp.x, ownCamp.z) <= INTERACT_RANGE_U * INTERACT_RANGE_U) {
@@ -610,7 +793,6 @@ export function createArenaEngine(opts = {}) {
       return true;
     }
 
-    // 2. Try pickup enemy/neutral flag or return dropped own flag
     for (const f of rm.flags) {
       if (f.carrierCharId) continue;
       if (distSq(px, pz, f.x, f.z) > INTERACT_RANGE_U * INTERACT_RANGE_U) continue;
@@ -625,7 +807,6 @@ export function createArenaEngine(opts = {}) {
         return true;
       }
       if (f.team !== p.team) {
-        // Anti-exploit: in Sook CTF, a team cannot re-pick the neutral flag already mounted on its OWN pole!
         if (def.type === 'sook_ctf' && f.state === 'pole' && f.pole === p.team) continue;
         f.state = 'carried';
         f.carrierCharId = cid;
@@ -695,7 +876,6 @@ export function createArenaEngine(opts = {}) {
       vp.ws.char.hp = 0;
     }
 
-    // Drop any carried flag at victim coordinates
     for (const f of rm.flags) {
       if (f.carrierCharId === vId) {
         f.state = 'dropped';
@@ -725,7 +905,6 @@ export function createArenaEngine(opts = {}) {
       return true;
     }
 
-    // Team CTF: schedule auto camp respawn
     vp.respawnTimer = schedule(() => {
       if (rm.state === 'running' && vp.dead) {
         spawnPlayerAt(rm, vp);
@@ -772,12 +951,29 @@ export function createArenaEngine(opts = {}) {
     p.ws = ws;
     p.connected = true;
     p.disconnectedAt = 0;
+    const pt = rm.def.teamBased ? rm.def.camps[p.team] : rm.def.startPads[p.padIdx % rm.def.startPads.length];
+    if (typeof moveToZone === 'function') {
+      moveToZone(ws, rm.def.zoneId, { x: Number(ws.char?.x ?? pt.x), z: Number(ws.char?.z ?? pt.z), y: pt.y ?? 0 }, { name: rm.def.name, kind: 'field', isArena: true });
+    }
     frame(ws, 'event.match', buildMatchPayload(rm, p));
     return true;
   }
 
+  if (autoStartScheduler) {
+    tickTimer = setInterval(() => {
+      try { tickScheduler(nowFn()); } catch (e) { log?.('arena scheduler err:', String(e?.message ?? e).slice(0, 80)); }
+    }, 1000);
+    if (typeof tickTimer.unref === 'function') tickTimer.unref();
+  }
+
   return {
     ARENA_DEFS,
+    VALID_LIST_STATES,
+    computeScheduleWindow: (evId, nowMs) => {
+      const def = ARENA_DEFS[evId];
+      return def ? getWindow(def, nowMs) : null;
+    },
+    tickScheduler,
     listPayloadFor,
     register,
     leave,
@@ -792,6 +988,13 @@ export function createArenaEngine(opts = {}) {
     finishMatch: (evId, optsEnd) => { const rm = rooms.get(evId); return rm ? finishMatch(rm, optsEnd) : Promise.resolve(); },
     activeRoomForChar,
     getRoom: (evId) => rooms.get(evId) ?? null,
-    cleanup: () => { for (const rm of rooms.values()) clearRoomTimers(rm); rooms.clear(); queues.clear(); charToRoom.clear(); },
+    cleanup: () => {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      for (const rm of rooms.values()) clearRoomTimers(rm);
+      rooms.clear();
+      queues.clear();
+      charToRoom.clear();
+      lastClosedCycle.clear();
+    },
   };
 }

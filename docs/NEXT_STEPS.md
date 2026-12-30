@@ -42,3 +42,10 @@ See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_AR
    - **Automated suite:** `python3 tools/run_jobsro_validation.py` (`ALL_AUTOMATED_PASS`).
    - **Awaiting user action/approval:** (a) attach `SM-A165F` (`adb`) for Phase 28 real-device test; (b) approve deploying `Batch D` (`elsaidy_s6_p25_hd_icons.pck`, `+10.06 MiB` `e.gz`); (c) off-VPS backup + disk relief (`95%` full).
    - Full backlog: [MASTER_COMPLETION_BACKLOG_AND_REPORT.md](reports/MASTER_COMPLETION/MASTER_COMPLETION_BACKLOG_AND_REPORT.md).
+
+9. **Arena / CTF UTC Scheduler & Contract Fix LIVE (2026-12-30):**
+   - Deployed `sistem_arena.js`, `sistem_opensro_parity.js`, and `server.js` (`arenaZoneTransfer`) atomically (`PID 155919`, `error_log` delta `0 B`, rollback: `/opt/JOBSRO_STAGING/backups/arena_sched_20261230_202751/rollback.sh`).
+   - Validation: `python3 -u tools/run_jobsro_validation.py` → **`ALL_AUTOMATED_PASS`** (`11/11` incl. `test_arena_ws_contract.mjs` real 2-client WS E2E).
+   - Zero APK v9 rebuild or `manifest.json` change required (`10` packs, `5a2a6e7f...`).
+   - Next: verify Events UI registration button, match start, and `ctf_arena`/`sook_ctf`/`survival_colosseum` entry on physical `SM-A165F` (**currently `NOT TESTED`**), plus VPS disk relief (`95%` full).
+   - Report: [ARENA_CTF_SCHEDULER_FIX_REPORT.md](reports/MASTER_COMPLETION/ARENA_CTF_SCHEDULER_FIX_REPORT.md).

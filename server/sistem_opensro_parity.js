@@ -99,6 +99,7 @@ export function kur(ctx) {
     yurunebilirNokta, istemciler, now: nowFn = () => Date.now(),
     olumKancasiEkle, bacakKur, bacakDurdur, oyuncuHizi, bolgeTanimi,
     sistemOrnegi,
+    arenaZoneTransfer,
   } = ctx;
 
   // In-memory state (works standalone & in unit tests)
@@ -111,6 +112,9 @@ export function kur(ctx) {
     frame,
     log,
     now: nowFn,
+    moveToZone: typeof arenaZoneTransfer === 'function' ? arenaZoneTransfer : null,
+    autoStartScheduler: ctx.autoStartScheduler !== false,
+    scheduleOverrides: ctx.arenaScheduleOverrides ?? {},
     grantReward: async (charId, itemId, qty, source) => {
       if (web && sql && Number.isInteger(Number(charId)) && Number(charId) > 0 && (await semayiKur())) {
         await web.request()
@@ -569,7 +573,10 @@ export function kur(ctx) {
     }
     eventRegs.set(ev.id, set);
     frame(ws, 'event.queue', {
+      id: ev.id,
       eventId: ev.id,
+      state: set.has(cid) ? 'registered' : 'unregistered',
+      startsAt: ev.startsAt,
       registered: set.size,
       registeredMe: set.has(cid),
       count: set.size,
