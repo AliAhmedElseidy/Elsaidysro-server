@@ -30,6 +30,21 @@
 - **Signed Release Export (CI secrets ONLY — never commit keystores!):**
   Pass `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER`, `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` via protected GitHub Actions Secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`).
 
-## 3. Not Yet Verified
-- Full headless Android export run on GitHub-hosted `ubuntu-latest` runner has not executed yet until pushed and Secrets configured (if signing release).
-- **Next decision:** Trigger first Actions workflow run after push, inspect log & download artifact APK.
+## 3. Release Promotion & Rollback
+- **Never auto-publish from CI.** All workflows run with `permissions: contents: read` and only upload build artifacts (Android) or run validation checks (Server / Releases).
+- **Android APK Promotion:**
+  1. Download `elsaidy-jobsro-android-apk` from the green GitHub Actions run (`Elsaidysro-android`).
+  2. Verify `sha256sum -c SHA256SUMS.txt`, inspect `apk_ci_verification.json` (`arm64-v8a`, `org.elsaidy.sro.jobsro.test`, `PROTO=10`, `https://hag.elsaidy.org`, zero embedded `.pck`), and confirm the signing cert matches the release keystore before upgrading over an existing install (debug-signed CI APKs require uninstalling a release-signed install first).
+  3. Install and test on a real `arm64-v8a` Android device (login, character select, enter world, movement, combat, UI/HUD, reconnect).
+  4. Record hashes and compatibility in `Elsaidysro-releases` (`manifests/manifest.json`, `checksums/SHA256SUMS.txt`, `releases/catalog.json`).
+  5. Keep previous APK versions side-by-side (never overwrite historical APKs).
+- **Rollback:**
+  - **APK:** Direct testers back to the prior verified APK version (`v7` / `v8`); bump `version/code` forward when shipping a fix.
+  - **PCK / `manifest.json`:** Keep timestamped backups of `manifest.json` and never overwrite immutable PCK filenames; restore the previous `manifest.json` (and remove only the newly added PCK entry if rolling back an additive patch).
+  - **Server:** Revert to the previous tagged commit or pre-deploy backup directory, verify `node --check` + unit tests, restart the service, and verify `/api/v1/public/health` and `/api/v1/channels`.
+
+## 4. CI Validation Status (Phase 20)
+- `Elsaidysro-server` CI (`ci.yml`): **Verified green** on GitHub Actions (`npm ci`, `node --check`, JSON/`PROTO=10` check, unit & security tests, SQL lint, secret check).
+- `Elsaidysro-android` CI (`android-build.yml`): **Verified green** on GitHub Actions using Godot `4.7.2-stable`, producing an `arm64-v8a` APK artifact (`elsaidy-jobsro-android-apk`) plus `SHA256SUMS.txt` and `apk_ci_verification.json`.
+- `Elsaidysro-releases` CI (`verify-release.yml`): **Verified green** (`scripts/verify_release.py`).
+- **Remaining owner verification:** Download the Actions APK artifact (requires GitHub authentication), verify SHA-256 & signing, configure release keystore secrets if in-place upgrades over `v8` are desired, and complete physical-device testing.
