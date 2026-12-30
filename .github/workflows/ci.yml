@@ -11,28 +11,82 @@ permissions:
   contents: read
 
 jobs:
-  inspect-and-test:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: package-lock.json
-      - name: Detect project manifest
-        id: detect
-        shell: bash
-        run: |
-          if [ -f package.json ]; then echo "has_package=true" >> "$GITHUB_OUTPUT"; else echo "has_package=false" >> "$GITHUB_OUTPUT"; fi
-      - name: Install dependencies
-        if: steps.detect.outputs.has_package == 'true'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: server
         run: npm ci
-      - name: Run tests when defined
-        if: steps.detect.outputs.has_package == 'true'
+
+      - name: Syntax check all JS/MJS files
         run: |
-          node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.test ? 0 : 1)"             && npm test || code=$?
-          if [ "${code:-0}" -gt 1 ]; then exit "$code"; fi
-      - name: Report source-only bootstrap
-        if: steps.detect.outputs.has_package == 'false'
-        run: echo "No package.json imported yet; source import is pending."
+          set -euo pipefail
+          for f in server/*.js server/*.mjs staging/phase17/*.mjs; do
+            [ -f "$f" ] && node --check "$f"
+          done
+          echo "All JS/MJS files passed node --check"
+
+      - name: Validate JSON catalogs & PROTO=10 schemas
+        run: |
+          node -e "
+            const fs = require('fs');
+            for (const f of ['server/package.json','server/world.json','server/zones.json','server/data/schemas.json','server/data/game-config.json','server/data/progress.json']) {
+              JSON.parse(fs.readFileSync(f, 'utf8'));
+            }
+            const proto = fs.readFileSync('server/protocol.js', 'utf8');
+            if (/0x[7Bb][0-9A-Fa-f]{3}/.test(proto)) throw new Error('Joymax binary opcode detected in protocol.js!');
+            const sch = JSON.parse(fs.readFileSync('server/data/schemas.json', 'utf8'));
+            console.log('schemas.json OK, mesajlar=' + Object.keys(sch.mesajlar || {}).length);
+          "
+
+      - name: Run unit & security tests (no live SQL required)
+        run: |
+          node server/test_client_endpoints.mjs
+          node server/test_auth_security.mjs
+          node staging/phase17/test_p17_security_guard.mjs
+
+      - name: Basic SQL migration safety lint
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for f in DATABASE/QUERY/*.sql server/*.sql; do
+            echo "Checking $f"
+            ! grep -qiE '\b(xp_cmdshell|sp_configure)\b' "$f"
+          done
+
+      - name: Secret-pattern check
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          pats = [
+              re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
+              re.compile(r'\b(ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}'),
+              re.compile(r'\bAKIA[0-9A-Z]{16}\b'),
+          ]
+          bad = []
+          for p in Path('.').rglob('*'):
+              if not p.is_file() or '.git' in p.parts or 'node_modules' in p.parts:
+                  continue
+              if p.name in ('config.json', 'accounts.json') or p.suffix.lower() in ('.bak', '.keystore', '.jks', '.pem', '.key'):
+                  bad.append(f'FORBIDDEN_FILE: {p}')
+                  continue
+              if p.suffix.lower() not in ('.js', '.mjs', '.json', '.sql', '.md', '.yml', '.yaml', '.txt', '.py'):
+                  continue
+              txt = p.read_text(encoding='utf-8', errors='replace')
+              for rx in pats:
+                  if rx.search(txt):
+                      bad.append(f'SECRET_MATCH: {p}')
+          if bad:
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('Secret-pattern check CLEAN (0 findings)')
+          PY
