@@ -1,4 +1,4 @@
-# Phase History (Chronological Index — Phases 1–23)
+# Phase History (Chronological Index — Phases 1–24 M1 PoC)
 
 All imported markdown reports live under `docs/reports/` (plus `docs/reports/staging_history/`). Zero STFilter source/binaries, zero OpenSRO AGPL code, and zero Joymax copyrighted PK2 assets are committed.
 
@@ -18,3 +18,4 @@ All imported markdown reports live under `docs/reports/` (plus `docs/reports/sta
 | **21** | `ELSAIDY GUARD Phase B` (monitor-only, `guard/*` + `09_elsaidy_guard_semasi.sql`) + `iBallo` VIP loadout docs/script | Committed (`aeeecba`, `a49197b`) | NOT deployed to live (`gh_only=7`) | `docs/security/*.md`, `docs/IBALLO_VIP_TEST_CHARACTER.md` |
 | **22** | OpenSRO-aligned **Market escrow** (atomic SQL tx `a2551ac`), **PvP parity** (`ff324f4`), Hwan/Loadout/Chest/Trace/Autowalk/Event queue (`08bceda`), and Android **`v0.9.0+9`** PvP HUD/Cape window (`68d7286`) | **LIVE** (`sro-mobile` PID `3324546`, `same=65 diff=0`); `v9` APK in `/var/www/jobsro-downloads/` | Real-device `SM-A165F` acceptance | `docs/OPENSRO_PARITY_MATRIX.md`, `Elsaidysro-android` commit `68d7286` |
 | **23** | **Unified Asset Architecture & OpenSRO v1.150 Reference Comparison:** verified `pk2_master_index.json` (`0` fails), proved `0` PK2 reader hits in Godot, designed incremental Android downloader (`e.gz` + `ledger` + `R2`), synced all 3 GitHub repos (docs-only, zero APK publish) | **Complete & pushed to GitHub** | Execute `M0` (disk/backups/Releases) & `M1` (`SM-A165F` `v9`) | `PHASE23_UNIFIED_ASSET_ARCHITECTURE/*.md` |
+| **24 (M1 PoC)** | **Isolated CDN Delivery PoC (`elsaidy_s6_phase9_core_assets.pck`):** verified `e.gz` (`1 MiB × 8`, level `9`, **`28.18%` saved**), `HTTP 206 Range`, mid-block resume, `range ignored` negative test, full `SHA-256`, and `Godot 4.7.2 Headless` mount + restart (`0` HTTP reqs, `5/5` real assets loaded, RSS `108.97 MiB`) using unmodified `content6.gd` | **PASS** (staging only; live `manifest.json`, `v9`, Nginx, PM2, R2 untouched) | Awaiting approval for **R2 Remote setup** & 7-pack rollout + `SM-A165F` test | `PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md` |

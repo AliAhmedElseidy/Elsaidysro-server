@@ -17,7 +17,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Live CDN PCKs: `7` immutable packs (`990.30 MiB`, `manifest.json` SHA-256 `066f5e45...`).
 
 ## Key Navigation
-- [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–23)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
+- [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–24)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
 - **Phase 23 — Unified Asset Architecture & OpenSRO Comparison:**
   - [MASTER_PROJECT_STATE.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/MASTER_PROJECT_STATE.md)
   - [VSRO_1188_ASSET_STATUS.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/VSRO_1188_ASSET_STATUS.md)
@@ -26,6 +26,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
   - [ANDROID_DOWNLOAD_SYSTEM_DESIGN.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/ANDROID_DOWNLOAD_SYSTEM_DESIGN.md)
   - [GITHUB_COMPLETENESS_AUDIT.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GITHUB_COMPLETENESS_AUDIT.md)
   - [UPDATED_MASTER_ROADMAP.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md)
+- **Phase 24 — CDN Delivery PoC (M1 PASSED, isolated staging):** [PHASE24_M1_CDN_POC_REPORT.md](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md)
 - [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
 ## Repository Policy
