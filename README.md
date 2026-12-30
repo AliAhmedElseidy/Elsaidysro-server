@@ -14,7 +14,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Staged security module (`gh_only=7`, NOT enabled on live): `server/guard/*`.
 - Database: Microsoft SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).
 - Client protocol: **PROTO=10** (Godot `4.7.2` ARM64, `v0.9.0+9` — zero direct PK2 reading).
-- Live CDN PCKs: `7` immutable packs (`990.30 MiB`, `manifest.json` SHA-256 `066f5e45...`).
+- Live CDN PCKs: `7` immutable packs (`990.32 MiB` raw / **`685.35 MiB` `.pck.gz` LIVE**, `30.80%` saved, `manifest.json` SHA-256 `5e81adee...`).
 
 ## Key Navigation
 - [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–24)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
@@ -26,7 +26,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
   - [ANDROID_DOWNLOAD_SYSTEM_DESIGN.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/ANDROID_DOWNLOAD_SYSTEM_DESIGN.md)
   - [GITHUB_COMPLETENESS_AUDIT.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GITHUB_COMPLETENESS_AUDIT.md)
   - [UPDATED_MASTER_ROADMAP.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md)
-- **Phase 24 — CDN Delivery PoC (M1 & M2 PASSED, no R2/prod changes):** [M1 PoC](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md) · [M2 7-Pack Benchmark](docs/reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md) · [M3-LOCAL 7-Pack Test](docs/reports/PHASE24_CDN_POC/PHASE24_M3_LOCAL_DELIVERY_REPORT.md)
+- **Phase 24 — Compressed `.pck.gz` Delivery (LIVE IN PRODUCTION — `30.80%` saved, `6/7` CF HIT):** [M1 PoC](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md) · [M2 7-Pack Benchmark](docs/reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md) · [M3-LOCAL](docs/reports/PHASE24_CDN_POC/PHASE24_M3_LOCAL_DELIVERY_REPORT.md) · [**Production Activation LIVE**](docs/reports/PHASE24_CDN_POC/PHASE24_PRODUCTION_ACTIVATION_REPORT.md)
 - [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
 ## Repository Policy
