@@ -63,3 +63,12 @@
 | Full `tools/run_jobsro_validation.py` | **PASS** | **`ALL_AUTOMATED_PASS`** (`16/16` Node/WS/Load/DB suites, `11/11` live PCKs, `5/5` HTTPS `200`, live `PROTO=10` WS `101`, Godot `4.7.2` headless `11/11`, `33.56s`) |
 | Production deploy (`pk_store.js`, `sistem_pvp.js`, `server.js`, `sistem_donus-isinlanma.js`, `sistem_tezgah.js`, `sistem_opensro_parity.js`) | **PASS** | `PID 374438` `online`, `error_log=0 B`, local & external health `200 {"status":"ok","checks":{"ws":true,"db":true}}`, rollback `/opt/JOBSRO_STAGING/backups/phase31_pk_karma_20261230_230043/rollback.sh` |
 | Physical `SM-A165F` (`RK8Y10222SL`) PK/Cape visual test | **NOT TESTED** | USB disconnected (`adb devices -l` empty) |
+
+## Phase 32 — APK v10 PK & Karma Client Integration (2026-12-30 UTC / 2026-12-31 local)
+| Test | Status | Evidence |
+| --- | --- | --- |
+| Godot `4.7.2` headless `p32_gd_test.gd` | **PASS** | **`P32_GODOT_HEADLESS_ALL_PASS (7/7)`** (`pvp.pk.state/snapshot/update`, `PK_PURPLE` `#FF58FE`, Party/Cape priority, `zone.init` reset, EN/AR messages, `user://pvp_ui_prefs.cfg` persistence, `pvp_window.gd` instantiation) |
+| Signed ARM64 `JOBSRO_ELSAIDY_TEST_v10.apk` build & verify | **PASS** | `35,667,616 B` (`34.02 MiB`), `versionName='0.10.0'`, `versionCode='10'`, `org.elsaidy.sro.jobsro.test`, `arm64-v8a` only, `736` ZIP entries, `testzip()=None`, `sha256=c63520c7d40748c24f43e89c1c4e4fdaabbdf5d68290c9156445a89e9003a85b`, **cert matches `v9` (`4950f922...`)** |
+| Atomic publish + live HTTPS verification | **PASS** | `https://hag.elsaidy.org/downloads/JOBSRO_ELSAIDY_TEST_v10.apk` & `latest.apk?v=10` full SHA-256 match; `v9` preserved as `Previous` (`37494f04...`); Nginx `latest.apk` fixed to `Cache-Control: no-store` |
+| GitHub Actions cloud auto-publish run | **NOT RUN** | Requires owner-configured GitHub Secrets (`ANDROID_KEYSTORE_*`, `DEPLOY_*`) |
+| Physical `SM-A165F` (`RK8Y10222SL`) `APK v10` install & test | **NOT TESTED** | USB disconnected (`adb devices -l` empty) |

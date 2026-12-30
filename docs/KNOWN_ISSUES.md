@@ -76,3 +76,8 @@
   - `SRO_VT_SHARD.dbo._EditCharPK` contains `WebDeleteCharacter` body on this DB instance — left **untouched**; `pk_store.js` uses `SRO_WEB_GAME.dbo.WebCharPK` instead.
   - Transport summon restriction key (`err.pvp.murderer_transport`) is mapped in `APK v9`; `ctx.isMurderer(ws)` is exposed for transport wiring when needed.
 - **Latest Phase 31 rollback:** `/opt/JOBSRO_STAGING/backups/phase31_pk_karma_20261230_230043/rollback.sh` (`chmod 700`)
+
+## Phase 32 — Client Notes (`APK v10` LIVE, 2026-12-30 UTC)
+- **CLOSED:** `APK v10` (`0.10.0`, `versionCode=10`) integrates `pvp.pk.*` frames, bilingual EN/AR tabbed `PvP & PK Mode` window, `PK_PURPLE` (`#FF58FE`) inside `name_colours.gd`, and persisted UI preferences (`user://pvp_ui_prefs.cfg`).
+- **Nginx edge cache fix:** Added `location = /downloads/latest.apk` with `Cache-Control: no-store` (old bare `latest.apk` entry cached on Cloudflare TTL `14400s` will clear on expiry or manual purge; website button uses `?vc=10` and primary button uses versioned `JOBSRO_ELSAIDY_TEST_v10.apk`).
+- **Still open:** Physical `SM-A165F` test of `APK v10` (`NOT TESTED`, USB disconnected), full-game Arabic translation outside PvP/PK window, and owner setup of GitHub Actions Secrets for hands-free cloud auto-publish.
