@@ -26,7 +26,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
   - [ANDROID_DOWNLOAD_SYSTEM_DESIGN.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/ANDROID_DOWNLOAD_SYSTEM_DESIGN.md)
   - [GITHUB_COMPLETENESS_AUDIT.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GITHUB_COMPLETENESS_AUDIT.md)
   - [UPDATED_MASTER_ROADMAP.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md)
-- **Phase 24 — CDN Delivery PoC (M1 & M2 PASSED, no R2/prod changes):** [M1 PoC](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md) · [M2 7-Pack Benchmark](docs/reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md)
+- **Phase 24 — CDN Delivery PoC (M1 & M2 PASSED, no R2/prod changes):** [M1 PoC](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md) · [M2 7-Pack Benchmark](docs/reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md) · [M3-LOCAL 7-Pack Test](docs/reports/PHASE24_CDN_POC/PHASE24_M3_LOCAL_DELIVERY_REPORT.md)
 - [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
 ## Repository Policy
