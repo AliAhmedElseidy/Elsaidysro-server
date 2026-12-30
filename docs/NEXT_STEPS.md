@@ -62,3 +62,5 @@ See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_AR
     - Confirmed live: Char Select, Jangan entry, joystick movement, camera, `pet_wolf`/Rabbit, `jangan_field` music, Inventory (`Batch D`), Quests, Events UTC scheduler (`Next in 15:59`), Job UI (`job.info`), Item Mall, and background/resume.
     - Real findings logged (`char 3` `MaxStack` backup log every `10s`, `26` missing FX JSONs, `396` `invalid UID` warnings, Job/Inventory/Quest TR/EN P3 polish, `0` Arabic strings).
     - Report: [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md).
+
+12. **Baseline Continuation LIVE (2026-12-31):** Real `getSkillDef` + out-of-range MP-burn fix deployed (`rollback: /opt/JOBSRO_STAGING/backups/pvp_skills_20261230_221634/rollback.sh`, `14/14` `ALL_AUTOMATED_PASS`). `login_roc` root cause confirmed (needs additive zone export from already-extracted `Map.pk2` `188–190×100–102`). **Single next highest-priority task:** owner-approved VPS disk relief (`95%`, `9.7G` free) before building the additive `login_roc` pack and running an active-window 2-player Arena/PK match.

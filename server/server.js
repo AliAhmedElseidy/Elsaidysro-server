@@ -2135,6 +2135,13 @@ const PVP = createPvpSystem({
   zones,
   worldData: WORLD,
   getCombat: () => (typeof COMBAT !== 'undefined' ? COMBAT : null),
+  getSkillDef: (sid) => {
+    const ic = sistemOrnegi('beceri')?._ic;
+    if (!ic) return null;
+    if (ic.BECERI?.has?.(sid)) return ic.BECERI.get(sid);
+    const grp = ic.GRUP?.get?.(sid);
+    return Array.isArray(grp) && grp.length ? grp[grp.length - 1] : null;
+  },
   inSameArenaMatch: (a, b) => {
     const ar = sistemOrnegi('opensro_parity')?.arena;
     const ra = ar?.activeRoomForChar?.(a?.char?.id);

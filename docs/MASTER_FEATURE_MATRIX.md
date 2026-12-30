@@ -54,7 +54,7 @@
 | C4 | Zone & Channel Transfer | `COMPLETE` | Complete | `1.0` | `bolge.js` + `arenaZoneTransfer` (self entity + `girisKareleriYolla`). |
 | C5 | Character State Synchronization | `COMPLETE` | Complete | `1.0` | `10 Hz` tick loop + `modulKatkisi`. |
 | C6 | Entity Spawning & Despawning | `COMPLETE` | Complete | `1.0` | `world.js` + `887` profession nodes + Uniques. |
-| C7 | Combat Authority & Validation | `COMPLETE` | Complete | `1.0` | Server-authoritative; PvP skill bypass closed LIVE. |
+| C7 | Combat Authority & Validation | `COMPLETE` | Complete | `1.0` | Server-authoritative; real `BECERI`/`GRUP` `getSkillDef` wired + out-of-range MP-burn fixed LIVE (`test_pvp_real_2p.mjs`). |
 | C8 | Inventory Transactions & Persistence | `COMPLETE` | Complete | `1.0` | `WebCharInventory` + `WebCharInventoryEk`. |
 | C9 | Economy & Wallet Transactions | `COMPLETE` | Complete | `1.0` | Market SQL tx escrow + Trade dup-slot/neg-gold/save hook + `borsa` no-mock guard. |
 | C10 | Mail / Storage / Guild / Party Persistence | `COMPLETE` | Complete | `1.0` | `sistem_banka-depo.js`, `sistem_lonca.js`, `sistem_parti.js` wired. |

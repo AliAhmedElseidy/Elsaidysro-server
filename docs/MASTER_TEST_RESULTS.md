@@ -15,6 +15,7 @@
 | `SECURITY TEST` | `test_elsaidy_guard_phase_b.mjs` | **PASS** | `fastPath=0.52us/call, jsonlPerm=0600, redaction=OK, failClosedAdmin=OK` |
 | `UNIT TEST` | `test_opensro_parity.mjs` | **PASS** | `ALL_OPENSRO_PARITY_AND_MARKET_TESTS_PASS` |
 | `UNIT TEST` | `test_pvp_parity.mjs` | **PASS** | `ALL_PVP_PARITY_AND_BYPASS_TESTS_PASS` |
+| `UNIT TEST (2P PvP)` | `test_pvp_real_2p.mjs` | **PASS** | Real `sword_smash_a_1` (`19 MP`, `143%` physCoeff, `3000ms` CD), out-of-range no-MP-burn, Arena lethal `combat.death` + callback (automated contract — NOT 2-phone live play) |
 | `UNIT TEST` | `test_hwan_gameplay.mjs` | **PASS** | `speed=1.5x, autoDmg=1.5x, skillDmg=1.5x, hizTazele=wired` |
 | `UNIT TEST` | `test_arena_engines.mjs` | **PASS** | `ALL_THREE_ARENA_ENGINE_TESTS_PASS` |
 | `UNIT TEST` | `test_borsa_no_mock.mjs` | **PASS** | `ALL_BORSA_NO_MOCK_SECURITY_TESTS_PASS` |

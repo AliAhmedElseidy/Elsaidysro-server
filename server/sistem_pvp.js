@@ -158,34 +158,35 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       return true;
     }
 
-    // Validate skillId ownership, mana, and real cooldown (never grant fake 1.45x bonus!)
+    // Validate skillId ownership, definition, range, swing CD, MP & cooldown (never burn MP when out of range!)
     let validatedSkill = null;
+    let skillSid = '';
+    let skillMpCost = 0;
+    let skillReuseMs = 1500;
     if (skillId !== null && skillId !== undefined && String(skillId) !== '') {
-      const sid = String(skillId);
+      skillSid = String(skillId);
       const known = new Set(Array.isArray(srcWs.char?.knownSkills) ? srcWs.char.knownSkills.map(String) : []);
-      if (!known.has(sid)) {
+      if (!known.has(skillSid)) {
         frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.skill.unknown' });
         return true;
       }
       if (typeof getSkillDef === 'function') {
-        validatedSkill = getSkillDef(sid) ?? null;
+        validatedSkill = getSkillDef(skillSid) ?? null;
         if (!validatedSkill) {
           frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.skill.unknown' });
           return true;
         }
-        const mpCost = Math.max(0, Number(validatedSkill.mpCost ?? 0));
-        if (Number(srcWs.char?.mp ?? 0) < mpCost) {
+        skillMpCost = Math.max(0, Number(validatedSkill.mpCost ?? 0));
+        if (Number(srcWs.char?.mp ?? 0) < skillMpCost) {
           frame(srcWs, 'err', { code: 'ERR_NO_MP', key: 'err.skill.no_mp' });
           return true;
         }
-        const cdKey = `${srcWs.entityId}:${sid}`;
+        const cdKey = `${srcWs.entityId}:${skillSid}`;
         if ((lastSkillCdMs.get(cdKey) ?? 0) > now) {
           frame(srcWs, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
           return true;
         }
-        const reuseMs = Math.max(450, Number(validatedSkill.cooldownMs ?? validatedSkill.reuseMs ?? 1500));
-        lastSkillCdMs.set(cdKey, now + reuseMs);
-        if (mpCost > 0) srcWs.char.mp = Math.max(0, Math.round(Number(srcWs.char.mp) - mpCost));
+        skillReuseMs = Math.max(450, Number(validatedSkill.cooldownMs ?? validatedSkill.reuseMs ?? 1500));
       } else {
         // Fail closed when skill definition lookup is absent: never grant fake 1.25x bonus or 450ms CD bypass
         validatedSkill = null;
@@ -195,19 +196,43 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     const prev = lastSwingMs.get(srcWs.entityId) ?? 0;
     const minCd = validatedSkill ? 450 : 750;
     if (now - prev < minCd) return true;
-    lastSwingMs.set(srcWs.entityId, now);
 
     const dx = (dstWs.char.x ?? 0) - (srcWs.char.x ?? 0);
     const dz = (dstWs.char.z ?? 0) - (srcWs.char.z ?? 0);
-    const maxRange = validatedSkill ? Math.min(25, Math.max(6.5, Number(validatedSkill.rangeU ?? 20))) : 6.5;
+    const maxRange = validatedSkill ? Math.min(25, Math.max(6.5, Number(validatedSkill.rangeU ?? 0) > 0 ? Number(validatedSkill.rangeU) : 6.5)) : 6.5;
     if (dx * dx + dz * dz > maxRange * maxRange) return true;
+
+    // Commit cooldown + MP deduction ONLY after swing CD and range checks pass!
+    lastSwingMs.set(srcWs.entityId, now);
+    if (validatedSkill && skillSid) {
+      lastSkillCdMs.set(`${srcWs.entityId}:${skillSid}`, now + skillReuseMs);
+      if (skillMpCost > 0) srcWs.char.mp = Math.max(0, Math.round(Number(srcWs.char.mp) - skillMpCost));
+    }
 
     const combat = getCombat?.();
     let dmg, crit, blocked;
     if (combat?.hesaplaPvpHasari) {
+      let katsayiPct = undefined;
+      let buyusel = undefined;
+      if (validatedSkill) {
+        if (validatedSkill.coeffPct != null || validatedSkill.coefficientPct != null) {
+          katsayiPct = Number(validatedSkill.coeffPct ?? validatedSkill.coefficientPct);
+        } else if (Number(validatedSkill.magCoeff ?? 0) > 0) {
+          katsayiPct = Math.round(Number(validatedSkill.magCoeff) * 100);
+          buyusel = true;
+        } else if (Number(validatedSkill.physCoeff ?? 0) > 0) {
+          katsayiPct = Math.round(Number(validatedSkill.physCoeff) * 100);
+          buyusel = false;
+        } else {
+          katsayiPct = 120;
+        }
+        if (buyusel === undefined && validatedSkill.school) {
+          buyusel = validatedSkill.school === 'mag';
+        }
+      }
       const res = combat.hesaplaPvpHasari(srcWs.char, dstWs.char, {
-        katsayiPct: validatedSkill ? Number(validatedSkill.coeffPct ?? validatedSkill.coefficientPct ?? 120) : undefined,
-        buyusel: validatedSkill?.school ? validatedSkill.school === 'mag' : undefined,
+        katsayiPct,
+        buyusel,
       });
       dmg = res.hasar;
       crit = res.kritik;

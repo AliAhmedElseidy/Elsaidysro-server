@@ -42,6 +42,7 @@ def run_node_tests() -> dict:
         ("test_elsaidy_guard_phase_b.mjs", "UNIT TEST"),
         ("test_opensro_parity.mjs", "UNIT TEST"),
         ("test_pvp_parity.mjs", "UNIT TEST"),
+        ("test_pvp_real_2p.mjs", "UNIT TEST"),
         ("test_hwan_gameplay.mjs", "UNIT TEST"),
         ("test_arena_engines.mjs", "UNIT TEST"),
         ("test_arena_ws_contract.mjs", "LIVE WS CONTRACT TEST"),
