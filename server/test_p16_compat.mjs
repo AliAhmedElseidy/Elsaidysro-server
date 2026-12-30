@@ -85,18 +85,23 @@ console.log('=== 1. PvP Cape Godot + Unity Compatibility ===');
     assert.ok(out.some((m) => m.to === 102 && m.t === 'revive.result' && m.d.ok === true && m.d.choice === 'town'));
   });
 
-  check('pvp.cape.off enforces 5s anti-abuse cooldown and clears cape afterward', () => {
+  check('pvp.cape.off enforces 10s combat lock & 5s anti-abuse cooldown and clears cape afterward', () => {
     out.length = 0; bcast.length = 0;
     assert.equal(pvp.handleMessage(ws1, 'pvp.cape.off', {}), true);
-    assert.equal(ws1.char.pvpCape, 'gray', 'immediate toggle-off must be blocked by 5s cooldown');
-    assert.ok(out.some((m) => m.t === 'err' && m.d.code === 'ERR_COOLDOWN'));
+    assert.equal(ws1.char.pvpCape, 'gray', 'immediate toggle-off after kill must be blocked by combat lock');
+    assert.ok(out.some((m) => m.t === 'err' && m.d.key === 'err.pvp.cape_busy'));
     const realNow = Date.now;
     try {
-      Date.now = () => realNow() + 5500;
+      Date.now = () => realNow() + 10500;
       out.length = 0; bcast.length = 0;
       assert.equal(pvp.handleMessage(ws1, 'pvp.cape.off', {}), true);
       assert.equal(ws1.char.pvpCape, 'none');
       assert.ok(bcast.some((m) => m.t === 'pvp.cape' && m.d.id === 101 && m.d.on === false));
+      // Immediately toggling back ON within 5s must hit ERR_COOLDOWN
+      out.length = 0;
+      assert.equal(pvp.handleMessage(ws1, 'pvp.cape.on', { colour: 'blue' }), true);
+      assert.equal(ws1.char.pvpCape, 'none');
+      assert.ok(out.some((m) => m.t === 'err' && m.d.code === 'ERR_COOLDOWN'));
     } finally {
       Date.now = realNow;
     }

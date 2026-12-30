@@ -45,7 +45,7 @@ function isInsideTownSafeArea(zoneId, x, z, worldData) {
   return false;
 }
 
-export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, inSameArenaMatch = null, isJobHostile = null, onPlayerKill = null, log = () => {} }) {
+export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, inSameArenaMatch = null, inActiveArena = null, isJobHostile = null, inSameParty = null, onPlayerKill = null, now: nowFn = () => Date.now(), log = () => {} }) {
   const pendingDuels = new Map(); // targetEntityId -> { fromWs, exp }
   const activeDuels = new Map();  // entityId -> { oppWs, startAt, endAt }
   const lastSwingMs = new Map();  // entityId -> ms
@@ -53,10 +53,38 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   const lastDuelReqMs = new Map();// entityId -> ms
   const lastReviveMs = new Map(); // entityId -> ms
   const lastSkillCdMs = new Map();// `${entityId}:${skillId}` -> readyAtMs
+  const lastPvpCombatMs = new Map(); // entityId -> ms (server combat lock policy: 10s; exact vSRO duration UNKNOWN)
 
   const CAPE_SWITCH_CD_MS = 5000;
+  const CAPE_COMBAT_LOCK_MS = 10_000;
   const DUEL_REQ_CD_MS = 3000;
   const REVIVE_HERE_CD_MS = 10_000;
+
+  function isInArena(ws) {
+    try { return Boolean(inActiveArena?.(ws)); } catch { return false; }
+  }
+
+  function capeSwitchLockReason(ws, now = nowFn()) {
+    if (ws?.char?.dead) return { code: 'ERR_DEAD', key: 'err.pvp.cape_dead' };
+    if (activeDuels.has(ws?.entityId) || isInArena(ws)) return { code: 'ERR_BUSY', key: 'err.pvp.cape_event' };
+    const lastHit = lastPvpCombatMs.get(ws?.entityId) ?? 0;
+    if (lastHit > 0 && now - lastHit < CAPE_COMBAT_LOCK_MS) return { code: 'ERR_BUSY', key: 'err.pvp.cape_busy' };
+    return null;
+  }
+
+  function cleanupEntity(ws, notifyReason = null) {
+    if (!ws) return;
+    clearDuel(ws, notifyReason);
+    lastSwingMs.delete(ws.entityId);
+    lastPvpCombatMs.delete(ws.entityId);
+    const prefix = `${ws.entityId}:`;
+    for (const k of lastSkillCdMs.keys()) {
+      if (k.startsWith(prefix)) lastSkillCdMs.delete(k);
+    }
+    if (normCape(ws.char?.pvpCape) !== 'none' && ws.zoneId) {
+      broadcast(ws.zoneId, 'pvp.cape', { id: ws.entityId, on: false, colour: '' }, ws);
+    }
+  }
 
   function findPlayerWs(zoneId, entityId) {
     const idNum = Number(entityId);
@@ -112,7 +140,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
 
     const act = activeDuels.get(srcWs.entityId);
     if (act && act.oppWs === dstWs) {
-      const now = Date.now();
+      const now = nowFn();
       if (now < act.startAt) return { ok: false, mode: 'duel', reason: 'countdown' };
       if (now > act.endAt) {
         clearDuel(srcWs, 'timeout');
@@ -121,8 +149,6 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       return { ok: true, mode: 'duel' };
     }
 
-    const c1 = String(srcWs.char?.pvpCape ?? 'none').toLowerCase();
-    const c2 = String(dstWs.char?.pvpCape ?? 'none').toLowerCase();
     if (inSameArenaMatch?.(srcWs, dstWs)) return { ok: true, mode: 'arena' };
     if (isJobHostile?.(srcWs, dstWs)) {
       if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
@@ -131,7 +157,11 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       }
       return { ok: true, mode: 'job' };
     }
-    if (c1 === 'none' || c2 === 'none' || c1 === c2) return { ok: false, mode: null, reason: 'cape' };
+    if (inSameParty?.(srcWs, dstWs)) return { ok: false, mode: null, reason: 'team' };
+    const c1 = normCape(srcWs.char?.pvpCape);
+    const c2 = normCape(dstWs.char?.pvpCape);
+    if (c1 === 'none' || c2 === 'none') return { ok: false, mode: null, reason: 'cape_missing' };
+    if (c1 === c2) return { ok: false, mode: null, reason: 'team' };
     if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
         isInsideTownSafeArea(dstWs.zoneId, dstWs.char.x, dstWs.char.z, worldData)) {
       return { ok: false, mode: null, reason: 'safe_zone' };
@@ -140,7 +170,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   }
 
   function executePvpHit(srcWs, dstWs, skillId = null) {
-    const now = Date.now();
+    const now = nowFn();
     // Spawn protection & busy locks (closes Phase A audit gaps)
     if ((srcWs.char?.safeUntil ?? 0) > now || (dstWs.char?.safeUntil ?? 0) > now) {
       frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.spawn.protected' });
@@ -152,9 +182,11 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     }
     const check = canPvpHit(srcWs, dstWs);
     if (!check.ok) {
-      if (check.reason === 'safe_zone') frame(srcWs, 'sys.notice', { text: 'PvP is disabled inside Town Safe Zone.' });
+      if (check.reason === 'safe_zone') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_town' });
       else if (check.reason === 'countdown') frame(srcWs, 'sys.notice', { text: 'Duel countdown in progress...' });
-      else if (check.reason === 'cape') frame(srcWs, 'sys.notice', { text: 'Equip a different PvP Cape or start a Duel to fight.' });
+      else if (check.reason === 'team') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_team' });
+      else if (check.reason === 'cape_missing') frame(srcWs, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_required' });
+      else if (check.reason === 'dead') frame(srcWs, 'err', { code: 'ERR_DEAD', key: 'err.pvp.cape_dead' });
       return true;
     }
 
@@ -282,6 +314,8 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     dstWs.char.hp = dstHp;
     srcWs.sonHasar = now;
     dstWs.sonHasar = now;
+    lastPvpCombatMs.set(srcWs.entityId, now);
+    lastPvpCombatMs.set(dstWs.entityId, now);
     const ev = { src: srcWs.entityId, dst: dstWs.entityId, dmg, dstHp, crit, blocked, miss: false, skillId: skillId ?? undefined };
     broadcast(srcWs.zoneId, 'combat.event', ev, null);
     frame(dstWs, 'vitals.update', { hp: dstHp, mp: Math.round(dstWs.char.mp ?? dstMM.maxMp), maxHp: dstMM.maxHp, maxMp: dstMM.maxMp });
@@ -293,11 +327,11 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       onPlayerKill?.(srcWs, dstWs);
       return true;
     }
-    if (check.mode === 'cape' && dstHp <= 0) {
+    if ((check.mode === 'cape' || check.mode === 'job') && dstHp <= 0) {
       dstWs.char.dead = true;
       dstWs.char.hp = 0;
       broadcast(srcWs.zoneId, 'combat.death', { id: dstWs.entityId, killerId: srcWs.entityId }, null);
-      broadcast(srcWs.zoneId, 'sys.notice', { text: `[PvP] ${srcWs.char.name} defeated ${dstWs.char.name}!` }, null);
+      broadcast(srcWs.zoneId, 'sys.notice', { text: `[${check.mode === 'job' ? 'Job' : 'PvP'}] ${srcWs.char.name} defeated ${dstWs.char.name}!` }, null);
       frame(dstWs, 'pvp.cape.revive', { options: ['here', 'town'] });
     }
     return true;
@@ -318,10 +352,11 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   function emitCapeState(ws, removed = null) {
     const cape = normCape(ws.char?.pvpCape);
     const on = cape !== 'none';
+    const lock = capeSwitchLockReason(ws, nowFn());
     const payload = {
       on,
       colour: on ? cape : '',
-      switchLocked: false,
+      switchLocked: Boolean(lock),
       channelOk: true,
       colours: GODOT_CAPES,
       bar: null,
@@ -331,7 +366,13 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
   }
 
   function applyCape(ws, rawCape) {
-    const now = Date.now();
+    const now = nowFn();
+    const lock = capeSwitchLockReason(ws, now);
+    if (lock) {
+      frame(ws, 'err', lock);
+      emitCapeState(ws);
+      return;
+    }
     if (now - (lastCapeMs.get(ws.entityId) ?? 0) < CAPE_SWITCH_CD_MS) {
       frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
       return;
@@ -353,7 +394,12 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     if (!ws?.isAuthed || !ws?.char) return false;
     switch (t) {
       case 'pvp.cape': {
-        applyCape(ws, d?.color ?? d?.colour ?? d?.cape ?? 'none');
+        const raw = String(d?.color ?? d?.colour ?? d?.cape ?? 'none').toLowerCase().trim();
+        if (raw && raw !== 'none' && !VALID_CAPES.has(raw)) {
+          frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_colour' });
+          return true;
+        }
+        applyCape(ws, raw || 'none');
         return true;
       }
       case 'pvp.cape.state': {
@@ -381,40 +427,54 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       }
       case 'pvp.cape.revive': {
         if (!ws.char.dead) {
+          frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.pvp.cape_no_revive' });
           frame(ws, 'revive.result', { id: ws.entityId, ok: false });
           return true;
         }
+        if (isInArena(ws)) {
+          frame(ws, 'err', { code: 'ERR_BUSY', key: 'err.pvp.cape_event' });
+          return true;
+        }
         const choice = String(d?.choice ?? 'town').toLowerCase() === 'here' ? 'here' : 'town';
+        const now = nowFn();
+        if (choice === 'here' && now - (lastReviveMs.get(ws.entityId) ?? 0) < REVIVE_HERE_CD_MS) {
+          frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
+          return true;
+        }
+        // All guards passed -> commit atomically!
         const mm = maxHpMp(ws.char);
-        ws.char.dead = false;
+        let newHp, newMp, tele = null;
         if (choice === 'here') {
-          const now = Date.now();
-          if (now - (lastReviveMs.get(ws.entityId) ?? 0) < REVIVE_HERE_CD_MS) {
-            frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
-            return true;
-          }
           lastReviveMs.set(ws.entityId, now);
-          ws.char.hp = Math.max(1, Math.round(mm.maxHp * 0.3));
-          ws.char.mp = Math.max(1, Math.round(mm.maxMp * 0.3));
+          newHp = Math.max(1, Math.round(mm.maxHp * 0.3));
+          newMp = Math.max(1, Math.round(mm.maxMp * 0.3));
         } else {
-          ws.char.hp = mm.maxHp;
-          ws.char.mp = mm.maxMp;
+          newHp = mm.maxHp;
+          newMp = mm.maxMp;
           const rp = worldData?.zones?.[ws.zoneId]?.respawnPoint ?? worldData?.zones?.[ws.zoneId]?.playerSpawn;
           if (rp && Number.isFinite(Number(rp.x)) && Number.isFinite(Number(rp.z))) {
-            ws.char.x = Number(rp.x);
-            ws.char.z = Number(rp.z);
-            if (rp.y != null && Number.isFinite(Number(rp.y))) ws.char.y = Number(rp.y);
-            broadcast(ws.zoneId, 'entity.teleport', {
-              id: ws.entityId, x: ws.char.x, z: ws.char.z, y: ws.char.y ?? 0,
-            }, null);
+            tele = { x: Number(rp.x), z: Number(rp.z), y: rp.y != null && Number.isFinite(Number(rp.y)) ? Number(rp.y) : (ws.char.y ?? 0) };
           }
         }
-        frame(ws, 'vitals.update', { hp: ws.char.hp, mp: ws.char.mp, maxHp: mm.maxHp, maxMp: mm.maxMp });
+        ws.char.dead = false;
+        ws.char.hp = newHp;
+        ws.char.mp = newMp;
+        if (choice === 'town') {
+          lastPvpCombatMs.delete(ws.entityId);
+        }
+        if (tele) {
+          ws.char.x = tele.x;
+          ws.char.z = tele.z;
+          ws.char.y = tele.y;
+          broadcast(ws.zoneId, 'entity.teleport', { id: ws.entityId, x: tele.x, z: tele.z, y: tele.y }, null);
+        }
+        frame(ws, 'vitals.update', { hp: newHp, mp: newMp, maxHp: mm.maxHp, maxMp: mm.maxMp });
         frame(ws, 'revive.result', { id: ws.entityId, ok: true, choice });
+        emitCapeState(ws);
         return true;
       }
       case 'duel.request': {
-        const now = Date.now();
+        const now = nowFn();
         if (now - (lastDuelReqMs.get(ws.entityId) ?? 0) < DUEL_REQ_CD_MS) {
           frame(ws, 'err', { code: 'ERR_COOLDOWN', key: 'err.ERR_COOLDOWN' });
           return true;
@@ -429,7 +489,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
           frame(ws, 'sys.notice', { text: 'One of the players is already in a Duel.' });
           return true;
         }
-        pendingDuels.set(tgt.entityId, { fromWs: ws, exp: Date.now() + 30000 });
+        pendingDuels.set(tgt.entityId, { fromWs: ws, exp: now + 30000 });
         frame(tgt, 'duel.incoming', {
           fromId: ws.entityId,
           fromName: ws.char.name ?? 'Player',
@@ -441,7 +501,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
       case 'duel.respond': {
         const inv = pendingDuels.get(ws.entityId);
         pendingDuels.delete(ws.entityId);
-        if (!inv || Date.now() > inv.exp || !inv.fromWs?.isAuthed || inv.fromWs.zoneId !== ws.zoneId) {
+        if (!inv || nowFn() > inv.exp || !inv.fromWs?.isAuthed || inv.fromWs.zoneId !== ws.zoneId) {
           frame(ws, 'sys.notice', { text: 'Duel request expired.' });
           return true;
         }
@@ -449,7 +509,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
           frame(inv.fromWs, 'duel.declined', { byName: ws.char.name ?? 'Player' });
           return true;
         }
-        const now = Date.now();
+        const now = nowFn();
         const startAt = now + 3000;
         const endAt = now + 180000;
         activeDuels.set(ws.entityId, { oppWs: inv.fromWs, startAt, endAt });
@@ -513,7 +573,9 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
 
   return {
     handleMessage,
-    onDisconnect: (ws) => clearDuel(ws, 'disconnect'),
-    getCape: (ws) => ws?.char?.pvpCape ?? 'none',
+    onDisconnect: (ws) => cleanupEntity(ws, 'disconnect'),
+    onZoneChange: (ws) => { emitCapeState(ws); frame(ws, 'pvp.cape.snapshot', { capes: zoneCapes(ws.zoneId) }); },
+    getCape: (ws) => normCape(ws?.char?.pvpCape),
+    isSwitchLocked: (ws) => Boolean(capeSwitchLockReason(ws, nowFn())),
   };
 }

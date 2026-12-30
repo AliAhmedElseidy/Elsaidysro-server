@@ -45,3 +45,12 @@
 | Godot `4.7.2` headless `11/11` integration | **PASS** | `mounted=11/11`, `h=288x288(83521)`, `ox=15264 oz=2304 cell=3`, `splat_max_idx=8`, `env_ok=true(id=25)`, `CompressedTexture2DArray(9 layers, etc2+s3tc)`, `statics=826`, `glb_inst=8/8`, `jangan_ok=true`, `bgm=true`, `efp=true` |
 | Server `test_p16_compat.mjs` re-check | **PASS** | `ALL 15 TESTS PASSED!` (1 transient flake under Godot CPU load; re-run clean) |
 | Physical `SM-A165F` (`login_roc` on device) | **BLOCKED / NOT TESTED** | USB cable disconnected (`adb devices -l` returned empty) |
+
+## Phase 30 — PvP Cape Audit, Compatibility & Completion (2026-12-30 UTC / 2026-12-31 local)
+| Test | Status | Evidence |
+| --- | --- | --- |
+| `LIVE WS CONTRACT TEST` `test_pvp_cape_complete.mjs` (`15` 2-player scenarios) | **PASS** | **`ALL_15_CAPE_WS_SCENARIOS_PASS (15/15)`** (off-off block, `black==gray` team block, 5 colours, real skill dmg/MP, `switchLocked=true` mid-combat, spoofed colour/target reject, lethal death + atomic `revive` here/town preserving `dead=true, hp=0` on CD reject, dead/Duel/Arena locks, disconnect cleanup, reconnect & zone re-sync, Job lethal death) |
+| `DB TX TEST` `test_p16_compat.mjs` (updated for `10s` combat lock + `5s` switch CD) | **PASS** | **`ALL 15 TESTS PASSED!`** (verifies `err.pvp.cape_busy` post-kill, clear after `10.5s`, then `ERR_COOLDOWN` on immediate re-toggle) |
+| Full `tools/run_jobsro_validation.py` | **PASS** | **`ALL_AUTOMATED_PASS`** (`15/15` Node/WS/Load/DB suites, `11/11` live PCKs, `5/5` HTTPS `200`, live `PROTO=10` WS `101`, Godot `4.7.2` headless `11/11`, `16.16s`) |
+| Production deploy (`sistem_pvp.js`, `server.js`) | **PASS** | `PID 357136` `online`, `error_log=0 B`, external `https://hag.elsaidy.org/api/v1/public/health` `200 {"status":"ok","checks":{"ws":true,"db":true}}`, rollback `/opt/JOBSRO_STAGING/backups/phase30_pvp_cape_20261230_225001/rollback.sh` |
+| Physical `SM-A165F` (`RK8Y10222SL`) Cape visual test | **NOT TESTED** | USB disconnected (`adb devices -l` returned empty) |

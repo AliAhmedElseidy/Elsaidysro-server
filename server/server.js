@@ -2152,6 +2152,11 @@ const PVP = createPvpSystem({
     if (!pa || !pb || pa.dead || pb.dead) return false;
     return !ra.def.teamBased || pa.team !== pb.team;
   },
+  inActiveArena: (ws) => {
+    const ar = sistemOrnegi('opensro_parity')?.arena;
+    const r = ar?.activeRoomForChar?.(ws?.char?.id);
+    return Boolean(r && r.state === 'running');
+  },
   isJobHostile: (a, b) => {
     try { return Boolean(sistemOrnegi('job')?.isJobHostile?.(a, b)); } catch { return false; }
   },

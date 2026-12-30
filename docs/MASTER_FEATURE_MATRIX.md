@@ -39,7 +39,7 @@
 | B9 | Items / Equipment / Plus / Blue / Durability | `PARTIAL` | Complete | `0.5` | Plus/blue/astral in `sistem_gelistirme.js`; `steady`, `immortal`, durability wear incomplete. |
 | B10 | Pets / Grab / Attack / Mounts | `COMPLETE` | Complete | `1.0` | `sistem_binek-pet.js` (`3` mounts, `4` pets, `2` growth pets). |
 | B11 | Party / Guild / Union | `PARTIAL` | Complete | `0.5` | `sistem_parti.js` + `sistem_lonca.js` live; Union/Alliance/Guild War/Tax/Guild Boss room pending. |
-| B12 | PvP / PK / Murderer / Karma | `PARTIAL` | Complete | `0.5` | Cape PvP + Duel + Arena + Job PvP live; **Open-world PK / Murderer / Karma missing**. |
+| B12 | PvP / PK / Murderer / Karma | `PARTIAL` | Complete | `0.5` | **Phase 30 Cape PvP hardened LIVE** (`switchLocked`, `10s` combat lock, atomic `revive`, `normCape`, disconnect/zone cleanup, `15/15` WS pass) + Duel + Arena + Job PvP; **Open-world PK / Murderer / Karma still missing**. |
 | B13 | Job System (Trader/Hunter/Thief/Caravan) | `PARTIAL` | Complete | `0.5` | **NEW `sistem_job.js` LIVE** (`register`/`activate`/`cancel`/`leave`/`hostility`/`caravan.deposit`); `trade.*` NPC goods cart delivery pending. |
 | B14 | CTF / Arena / Survival / Scheduling | `COMPLETE` | Complete | `1.0` | `sistem_arena.js` UTC scheduler + 2-client WS E2E PASS; `guildboss.join` honest refusal. |
 | B15 | Rewards / Gold / Silk / Item Mall | `PARTIAL` | Complete | `0.5` | Mall, `WebCharChest`, atomic Market live; `borsa` mock hard-blocked; `silk.redeem` & real Silk gateway pending. |
@@ -54,7 +54,7 @@
 | C4 | Zone & Channel Transfer | `COMPLETE` | Complete | `1.0` | `bolge.js` + `arenaZoneTransfer` (self entity + `girisKareleriYolla`). |
 | C5 | Character State Synchronization | `COMPLETE` | Complete | `1.0` | `10 Hz` tick loop + `modulKatkisi`. |
 | C6 | Entity Spawning & Despawning | `COMPLETE` | Complete | `1.0` | `world.js` + `887` profession nodes + Uniques. |
-| C7 | Combat Authority & Validation | `COMPLETE` | Complete | `1.0` | Server-authoritative; real `BECERI`/`GRUP` `getSkillDef` wired + out-of-range MP-burn fixed LIVE (`test_pvp_real_2p.mjs`). |
+| C7 | Combat Authority & Validation | `COMPLETE` | Complete | `1.0` | Server-authoritative; real `BECERI`/`GRUP` `getSkillDef` wired, out-of-range MP-burn fix, **Phase 30 Cape central auth & `nowFn()` consistency LIVE** (`test_pvp_real_2p.mjs` + `test_pvp_cape_complete.mjs` `15/15`). |
 | C8 | Inventory Transactions & Persistence | `COMPLETE` | Complete | `1.0` | `WebCharInventory` + `WebCharInventoryEk`. |
 | C9 | Economy & Wallet Transactions | `COMPLETE` | Complete | `1.0` | Market SQL tx escrow + Trade dup-slot/neg-gold/save hook + `borsa` no-mock guard. |
 | C10 | Mail / Storage / Guild / Party Persistence | `COMPLETE` | Complete | `1.0` | `sistem_banka-depo.js`, `sistem_lonca.js`, `sistem_parti.js` wired. |

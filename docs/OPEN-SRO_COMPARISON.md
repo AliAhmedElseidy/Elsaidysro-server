@@ -28,3 +28,13 @@
 | **Client Ownership & Lifecycle** | WebGPU SPA lifecycle | Godot `4.7.2` ARM64 (`APK v9`, `content6.gd`) | Arabic UI (`0` strings) & Magic Pop (`0` files) missing | Ship in future `APK v10` after design approval | `NOT TESTED` on `SM-A165F` |
 | **Profiling / Tick Budget** | Perfetto tick tracing & live budget docs | `10 Hz` loop (`100ms` tick) + wall-clock `tik()` | No tick-trace exporter yet (P3) | Add lightweight tick duration histogram in `gameloop.js` | `test_load_stress.mjs` (`260–355ms` burst) |
 | **Security / Persistence / Recovery** | `internal/security` (`9` tests) + DB tx | `hizKapisi`, `borsa` no-mock, `maxPayload=256KiB`, `guard/*` staged | `SRO_VT_LOG` absent; SMTP unconfigured (`503`) | Keep honest `503` until SMTP provided; enable `guard/*` after canary | `13/13` `ALL_AUTOMATED_PASS` |
+
+## Phase 30 — PvP Cape & Duel Architectural Reference (OpenSRO `621bf13`)
+- Inspected read-only (zero AGPL code copied):
+  - `internal/game/action/pvpduel.go`: ranked duel queueing and clean session lifecycle cleanup.
+  - `internal/game/action/pkdeath.go`: atomic fatal-HP / killer / death state resolution inside a single transaction.
+- **Applied cleanly to JOBSRO `server/sistem_pvp.js` (independent Node.js implementation):**
+  - All `pvp.cape.revive` guards (`dead`, `inActiveArena`, `REVIVE_HERE_CD_MS`) verified **before** any state mutation.
+  - Server-authoritative `switchLocked` enforced via `capeSwitchLockReason()` across combat/Duel/Arena/dead.
+  - Full `cleanupEntity()` on disconnect (duels, cooldown maps, combat lock, `pvp.cape { on: false }` broadcast) and `onZoneChange()` re-sync.
+- **Scope note:** OpenSRO v1.150 does **not** define vSRO 1.188 Cape faction colour rules; APK v9 `scripts/pvp_cape.gd` + `scripts/ui/pvp_window.gd` remain the client contract source of truth.

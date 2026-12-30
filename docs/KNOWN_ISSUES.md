@@ -52,3 +52,13 @@
 - **High graphics baseline (`SM-A165F`):** `settings_store.gd:639` confirms `preset_index=2` (HIGH) is already active (`3D 1600×738`, `4× MSAA`, Vulkan `1.3.303`, `31–34 FPS`, `1.70 GB` PSS) — do not downgrade blindly.
 
 - Latest PvP skill deploy rollback: `/opt/JOBSRO_STAGING/backups/pvp_skills_20261230_221634/rollback.sh` (`chmod 700`)
+
+## Phase 30 — PvP Cape Defects Closed (`LIVE`, 2026-12-30 UTC)
+- **`P1` CLOSED:** `pvp.cape.revive` previously mutated `ws.char.dead = false` **before** checking `REVIVE_HERE_CD_MS` (leaving player alive at `hp=0`). Fixed to validate all guards before committing state; clears `lastPvpCombatMs` on `choice === 'town'` only.
+- **`P1` CLOSED:** `emitCapeState()` hardcoded `switchLocked: false` and `applyCape()` permitted toggling mid-combat/Duel/Arena/dead. Added `capeSwitchLockReason()` (`err.pvp.cape_dead`, `err.pvp.cape_event`, `err.pvp.cape_busy` with `CAPE_COMBAT_LOCK_MS = 10_000`; exact vSRO post-hit lock duration remains `UNKNOWN`).
+- **`P1` CLOSED:** `canPvpHit()` did not call `normCape()`, allowing `'black'` vs `'gray'` friendly fire. Normalized both sides + mapped exact APK v9 error keys (`err.pvp.cape_town`, `err.pvp.cape_team`, `err.pvp.cape_required`, `err.pvp.cape_dead`).
+- **`P1` CLOSED:** Legacy `pvp.cape` silently turned cape OFF on spoofed colours instead of returning `err.pvp.cape_colour`.
+- **`P1` CLOSED:** Lethal `job` PvP kill lacked `dstHp <= 0` handling (left victim alive at `hp=0`). Handled alongside `cape` kill.
+- **`P2` CLOSED:** `onDisconnect` leaked cooldown/combat maps and failed to broadcast `pvp.cape { on: false }`; `executePvpHit` & duel handlers hardcoded `Date.now()` instead of injected `nowFn()`. Both fixed.
+- **Note (`UNKNOWN`):** Exact vSRO 1.188 lore faction names for the 5 Cape colours and exact vSRO post-hit combat lock duration are **`UNKNOWN`** from available APK v9 / local references.
+- **Latest Phase 30 rollback:** `/opt/JOBSRO_STAGING/backups/phase30_pvp_cape_20261230_225001/rollback.sh` (`chmod 700`)
