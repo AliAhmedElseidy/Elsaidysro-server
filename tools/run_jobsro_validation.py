@@ -43,6 +43,8 @@ def run_node_tests() -> dict:
         ("test_opensro_parity.mjs", "UNIT TEST"),
         ("test_pvp_parity.mjs", "UNIT TEST"),
         ("test_hwan_gameplay.mjs", "UNIT TEST"),
+        ("test_arena_engines.mjs", "UNIT TEST"),
+        ("test_borsa_no_mock.mjs", "UNIT TEST"),
         ("test_p16_compat.mjs", "DB TX TEST"),
         ("test_p16_db_tx.mjs", "DB TX TEST"),
     ]

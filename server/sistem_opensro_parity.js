@@ -1,3 +1,4 @@
+import { createArenaEngine } from './sistem_arena.js';
 /**
  * sistem_opensro_parity.js — Clean-room OpenSRO 1:1 gameplay parity handlers
  * preserving JOBSRO JSON/WSS PROTO=10 + Godot 4.7.2 client contracts.
@@ -25,7 +26,7 @@ const ISLENEN = new Set([
   'chest.list', 'chest.claim',
   'trace.start', 'trace.stop',
   'autowalk.start', 'autowalk.stop',
-  'event.list', 'event.register', 'event.leave', 'event.enter', 'event.key', 'event.revive',
+  'event.list', 'event.register', 'event.leave', 'event.enter', 'event.flag', 'event.key', 'event.revive',
   'unique.goActivity',
 ]);
 
@@ -106,6 +107,29 @@ export function kur(ctx) {
   const memChest = new Map();        // charId -> Array<{ id, itemId, qty, plus, stack, source, sentAt }>
   let nextChestId = 1;
   const eventRegs = new Map();       // eventId -> Set<charId>
+  const arena = createArenaEngine({
+    frame,
+    log,
+    now: nowFn,
+    grantReward: async (charId, itemId, qty, source) => {
+      if (web && sql && Number.isInteger(Number(charId)) && Number(charId) > 0 && (await semayiKur())) {
+        await web.request()
+          .input('c', sql.Int, Number(charId))
+          .input('i', sql.VarChar(80), String(itemId))
+          .input('q', sql.Int, Math.max(1, Number(qty) || 1))
+          .input('p', sql.TinyInt, 0)
+          .input('sj', sql.NVarChar(sql.MAX), JSON.stringify({ id: itemId, qty, plus: 0 }))
+          .input('s', sql.NVarChar(80), String(source || 'arena'))
+          .query('INSERT INTO dbo.WebCharChest (CharID, ItemId, Qty, Plus, StackJson, Source) VALUES (@c, @i, @q, @p, @sj, @s)');
+        return true;
+      }
+      const cidNum = Number(charId);
+      const arr = memChest.get(cidNum) ?? [];
+      arr.push({ id: nextChestId++, itemId, qty, plus: 0, stack: { id: itemId, qty, plus: 0 }, source, sentAt: new Date(nowFn()).toISOString() });
+      memChest.set(cidNum, arr);
+      return true;
+    },
+  });
   const activeTraces = new Map();    // entityId -> targetEntityId
   let schemaReady = false;
 
@@ -506,10 +530,13 @@ export function kur(ctx) {
   // ------------------------------------------------------------------ 5. Event Schedule & Queue
   function buildEventsFor(ws) {
     const cid = String(ws.char?.id ?? '');
-    return defaultEvents(nowFn()).map((ev) => {
+    const liveArenas = arena.listPayloadFor(ws);
+    const arenaIds = new Set(liveArenas.map((a) => a.id));
+    const others = defaultEvents(nowFn()).filter((e) => !arenaIds.has(e.id)).map((ev) => {
       const set = eventRegs.get(ev.id) ?? new Set();
       return { ...ev, registered: set.size, registeredMe: set.has(cid) };
     });
+    return [...liveArenas, ...others];
   }
 
   function handleEventList(ws) {
@@ -518,6 +545,7 @@ export function kur(ctx) {
   }
 
   function handleEventRegister(ws, d) {
+    if (arena.register(ws, d)) return true;
     const evId = String(d?.id ?? d?.eventId ?? '').trim();
     const ev = defaultEvents(nowFn()).find((e) => e.id === evId);
     if (!ev) {
@@ -580,13 +608,21 @@ export function kur(ctx) {
       case 'event.register':
         return handleEventRegister(ws, d ?? {});
       case 'event.leave':
+        if (arena.leave(ws, d ?? {})) return true;
         return handleEventRegister(ws, { ...(d ?? {}), cancel: true });
       case 'event.enter':
+        if (arena.enter(ws, d ?? {})) return true;
+        frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.event.closed' });
+        return true;
       case 'unique.goActivity':
         frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.event.closed' });
         return true;
+      case 'event.flag':
+        return arena.handleFlag(ws);
       case 'event.key':
+        return arena.handleKey(ws);
       case 'event.revive':
+        if (arena.handleRevive(ws)) return true;
         frame(ws, 'err', { code: 'ERR_VALIDATION', key: 'err.event.closed' });
         return true;
       default:
@@ -621,6 +657,10 @@ export function kur(ctx) {
     selfAlanlari,
     ayril,
     // Public helpers for tests & future modules
+    arena,
+    arenaKill: (k, v) => arena.recordKill(k, v),
+    arenaDisconnect: (ws) => arena.onDisconnect(ws),
+    arenaReconnect: (ws) => arena.onReconnect(ws),
     hwanCarpan: (ws) => (ws?.char?.id && getHwan(ws.char.id).on ? 1.5 : 1.0),
     hwanEkle: (ws, pips = 1) => {
       if (!ws?.char?.id) return;

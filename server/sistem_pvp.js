@@ -45,7 +45,7 @@ function isInsideTownSafeArea(zoneId, x, z, worldData) {
   return false;
 }
 
-export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, log }) {
+export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat, getSkillDef = null, inSameArenaMatch = null, onPlayerKill = null, log }) {
   const pendingDuels = new Map(); // targetEntityId -> { fromWs, exp }
   const activeDuels = new Map();  // entityId -> { oppWs, startAt, endAt }
   const lastSwingMs = new Map();  // entityId -> ms
@@ -123,6 +123,7 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
 
     const c1 = String(srcWs.char?.pvpCape ?? 'none').toLowerCase();
     const c2 = String(dstWs.char?.pvpCape ?? 'none').toLowerCase();
+    if (inSameArenaMatch?.(srcWs, dstWs)) return { ok: true, mode: 'arena' };
     if (c1 === 'none' || c2 === 'none' || c1 === c2) return { ok: false, mode: null, reason: 'cape' };
     if (isInsideTownSafeArea(srcWs.zoneId, srcWs.char.x, srcWs.char.z, worldData) ||
         isInsideTownSafeArea(dstWs.zoneId, dstWs.char.x, dstWs.char.z, worldData)) {
@@ -252,6 +253,13 @@ export function createPvpSystem({ frame, broadcast, zones, worldData, getCombat,
     broadcast(srcWs.zoneId, 'combat.event', ev, null);
     frame(dstWs, 'vitals.update', { hp: dstHp, mp: Math.round(dstWs.char.mp ?? dstMM.maxMp), maxHp: dstMM.maxHp, maxMp: dstMM.maxMp });
 
+    if (check.mode === 'arena' && dstHp <= 0) {
+      dstWs.char.dead = true;
+      dstWs.char.hp = 0;
+      broadcast(srcWs.zoneId, 'combat.death', { id: dstWs.entityId, killerId: srcWs.entityId }, null);
+      onPlayerKill?.(srcWs, dstWs);
+      return true;
+    }
     if (check.mode === 'cape' && dstHp <= 0) {
       dstWs.char.dead = true;
       dstWs.char.hp = 0;

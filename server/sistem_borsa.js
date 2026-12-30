@@ -1223,7 +1223,8 @@ export function kur(ctx) {
   }
 
   /** GM kapisi — mock* uclari test muslugudur (bkz. dosya basligi). */
-  const gmMi = (ws) => Number(ws?.user?.sec_primary) === 1 && Number(ws?.user?.sec_content) === 1;
+  const gmMi = (ws) => process.env.JOBSRO_ALLOW_MOCK_EXCHANGE === '1'
+    && Number(ws?.user?.sec_primary) === 1 && Number(ws?.user?.sec_content) === 1;
 
   async function sahteYatir(ws, d) {
     const jid = tanit(ws);

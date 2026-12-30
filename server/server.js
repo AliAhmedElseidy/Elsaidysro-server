@@ -2126,6 +2126,19 @@ const PVP = createPvpSystem({
   zones,
   worldData: WORLD,
   getCombat: () => (typeof COMBAT !== 'undefined' ? COMBAT : null),
+  inSameArenaMatch: (a, b) => {
+    const ar = sistemOrnegi('opensro_parity')?.arena;
+    const ra = ar?.activeRoomForChar?.(a?.char?.id);
+    const rb = ar?.activeRoomForChar?.(b?.char?.id);
+    if (!ra || ra !== rb || ra.state !== 'running') return false;
+    const pa = ra.players.get(String(a.char.id));
+    const pb = ra.players.get(String(b.char.id));
+    if (!pa || !pb || pa.dead || pb.dead) return false;
+    return !ra.def.teamBased || pa.team !== pb.team;
+  },
+  onPlayerKill: (a, b) => {
+    try { return Boolean(sistemOrnegi('opensro_parity')?.arenaKill?.(a, b)); } catch { return false; }
+  },
   log,
 });
 
@@ -3419,6 +3432,7 @@ wss.on('connection', (ws) => {
       zones.get(ws.zoneId).delete(ws);
       if (ws.isAuthed) {
         try { PVP?.onDisconnect?.(ws); } catch { /* ignore */ }
+        try { sistemOrnegi('opensro_parity')?.arenaDisconnect?.(ws); } catch { /* ignore */ }
         WORLDSIM.oyuncuCik(ws);
         broadcast(ws.zoneId, 'state.delta', { rem: [ws.entityId] });
         /* MADDE 58 / FARK #4 #107: MODUL CIKIS KANCALARI. Eskiden hicbir
