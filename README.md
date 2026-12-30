@@ -17,7 +17,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
 - Live CDN PCKs: `7` immutable packs (`990.32 MiB` raw / **`685.35 MiB` `.pck.gz` LIVE**, `30.80%` saved, `manifest.json` SHA-256 `5e81adee...`).
 
 ## Key Navigation
-- [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–24)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
+- [Project Status](docs/PROJECT_STATUS.md) · [Phase History (1–25)](docs/PHASE_HISTORY.md) · [Next Steps](docs/NEXT_STEPS.md)
 - **Phase 23 — Unified Asset Architecture & OpenSRO Comparison:**
   - [MASTER_PROJECT_STATE.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/MASTER_PROJECT_STATE.md)
   - [VSRO_1188_ASSET_STATUS.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/VSRO_1188_ASSET_STATUS.md)
@@ -27,6 +27,7 @@ Main repository and permanent single source of truth for the **ELSAIDY SRO Mobil
   - [GITHUB_COMPLETENESS_AUDIT.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/GITHUB_COMPLETENESS_AUDIT.md)
   - [UPDATED_MASTER_ROADMAP.md](docs/reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md)
 - **Phase 24 — Compressed `.pck.gz` Delivery (LIVE IN PRODUCTION — `30.80%` saved, `6/7` CF HIT):** [M1 PoC](docs/reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md) · [M2 7-Pack Benchmark](docs/reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md) · [M3-LOCAL](docs/reports/PHASE24_CDN_POC/PHASE24_M3_LOCAL_DELIVERY_REPORT.md) · [**Production Activation LIVE**](docs/reports/PHASE24_CDN_POC/PHASE24_PRODUCTION_ACTIVATION_REPORT.md)
+- **Phase 25 — vSRO 1.188 Content Gap Audit (READ-ONLY):** [PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md](docs/reports/PHASE25_CONTENT_GAP/PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md) · [Matrix CSV](docs/reports/PHASE25_CONTENT_GAP/PHASE25_CONTENT_GAP_MATRIX.csv)
 - [OpenSRO Parity Matrix](docs/OPENSRO_PARITY_MATRIX.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Contribution Workflow](docs/WORKFLOW.md)
 
 ## Repository Policy

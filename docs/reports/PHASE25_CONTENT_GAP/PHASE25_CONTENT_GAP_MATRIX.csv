@@ -1,0 +1,47 @@
+source,category,total_files,in_live_pcks,not_in_pcks,missing_mib_raw,sample_missing
+converted_assets,anims,3,3,0,0.0,
+converted_assets,characters,16,16,0,0.0,
+converted_assets,fonts,2,1,1,0.0,assets/fonts/.gitkeep
+converted_assets,fx,3856,1220,2636,5.21,assets/fx/effects/skill/china/water_resurrection_effect_c.json.gz;assets/fx/effects/skill/europe/cleric_resurrection_monser_a.json.gz;assets/fx/effects/skill/europe/cleric_resurrection_rebirth_a.json.gz
+converted_assets,ground,480,0,480,220.9,assets/ground/splat/samarkand_province.bin;assets/ground/splat/hotan_province.bin;assets/ground/splat/donwhang_province.bin
+converted_assets,icons,1562,1561,1,0.0,assets/icons/.gitkeep
+converted_assets,items,426,426,0,0.0,
+converted_assets,items_eu,368,368,0,0.0,
+converted_assets,map,2013,1628,385,8.38,assets/map/detail/119x84.webp;assets/map/detail/119x85.webp;assets/map/detail/119x94.webp
+converted_assets,models,2004,375,1629,396.31,assets/models/static/bld_oas_hot_palace.glb;assets/models/static/wall_euro_esteuro_castle_01.glb;assets/models/static/bld_euro_esteuro_port01.glb
+converted_assets,music,15,0,15,13.44,assets/music/constantinople_town.ogg;assets/music/hotan_field.ogg;assets/music/samarkand_town.ogg
+converted_assets,skills,976,976,0,0.0,
+converted_assets,sky,39,39,0,0.0,
+converted_assets,sounds,735,0,735,7.14,assets/sounds/csk_heal_buhwal_b.ogg;assets/sounds/itfly_elixir.ogg;assets/sounds/snd_cos_summon.ogg
+converted_assets,terrain_tiles,133,0,133,0.59,assets/terrain_tiles/tiles_manifest.json;assets/terrain_tiles/wc_dust_skull00.jpg;assets/terrain_tiles/oakk_dust_03.jpg
+converted_assets,ui,471,13,458,4.7,assets/ui/sro_menu/alcm_socket_fx01.png;assets/ui/sro_ui/v36_jangan_worldmap.jpg;assets/ui/sro_art/loading_jangan.jpg
+converted_assets,vfx,61,0,61,0.86,assets/vfx/sro_particles/shield_oura_guard.png;assets/vfx/sro_particles/cold_ice_piece.png;assets/vfx/sro_particles/cold_cold_bingpan_keep.png
+converted_assets,water,30,30,0,0.0,
+converted_assets,zones,92,26,66,46.46,assets/zones/hotan_province/heights.bin.gz;assets/zones/donwhang_province/heights.bin.gz;assets/zones/samarkand_province/heights.bin.gz
+pk2_index,3d_materials (.bmt),3133,0,3133,1.53,
+pk2_index,3d_meshes (.bms),17086,333,16753,357.54,
+pk2_index,3d_resources (.bsr),5563,428,5135,9.07,
+pk2_index,animations (.ban),3666,0,3666,135.76,
+pk2_index,audio_sfx (.wav),2159,27,2132,165.68,
+pk2_index,binary_dat (.dat),125,0,125,70.33,
+pk2_index,compound (.cpd),70,0,70,0.02,
+pk2_index,fonts (.ttf),3,0,3,1.59,
+pk2_index,map_info (.ifo),11,0,11,0.53,
+pk2_index,map_info (.mfo),3,0,3,0.02,
+pk2_index,map_lightmaps (.t),3433,0,3433,459.65,
+pk2_index,map_objects (.o),3442,0,3442,2.32,
+pk2_index,map_objects2 (.o2),3300,0,3300,5.27,
+pk2_index,map_terrain (.m),3442,0,3442,304.54,
+pk2_index,music (.ogg),45,38,7,57.29,
+pk2_index,navmesh (.nvm),5040,0,5040,613.66,
+pk2_index,other (.c),40,0,40,0.13,
+pk2_index,other (.dof),21,0,21,3.41,
+pk2_index,other (.psh),14,0,14,0.02,
+pk2_index,other (.tga),8,0,8,2.79,
+pk2_index,other (.vsh),8,0,8,0.03,
+pk2_index,other (none),3,0,3,0.0,
+pk2_index,particles_efp (.efp),2086,2086,0,33.1,
+pk2_index,skeletons (.bsk),811,0,811,2.95,
+pk2_index,textdata (.txt),440,0,440,187.68,
+pk2_index,textures_ddj (.ddj),32663,2354,30309,1296.0,
+pk2_index,ui_layout (.2dt),42,0,42,2.15,

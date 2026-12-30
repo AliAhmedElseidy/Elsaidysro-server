@@ -27,3 +27,6 @@
    - `M6`: Audit `nav_p8.bin` vs `nav.gd`, evaluate `15` special maps and selective `.ban`→`BSK` retargeting, unify server/client data catalogs with a CI diff gate.
 
 See full details in [UPDATED_MASTER_ROADMAP.md](reports/PHASE23_UNIFIED_ASSET_ARCHITECTURE/UPDATED_MASTER_ROADMAP.md).
+
+6. **Phase 25 Content Gap Audit COMPLETE (`READ-ONLY`):**
+   - Execute **`Batch A`** (`elsaidy_s6_p25_detail_fx.pck`, `~14.5 MiB` raw / `~8–10 MiB` `e.gz`: `381` `map/detail` + `2,636` `fx/effects` + checked `61` `vfx`) in isolated staging using `content6.gd` + `e.gz` (`L6 / 1 MiB`), then **`Batch B`** (`ctf`, `survival_colosseum`, `sook_ctf`). See [PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md](reports/PHASE25_CONTENT_GAP/PHASE25_VSRO_1188_CONTENT_GAP_REPORT.md).
