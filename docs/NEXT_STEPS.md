@@ -14,6 +14,7 @@
 
 4. **`M3` — Asset Pipeline & Incremental Download Upgrade (**Phase 24 M1 PoC PASSED** — awaiting approval for R2):**
    - Verified `content6.gd:267` `e.gz` block-gzip (`28.18%` saved on `phase9_core_assets.pck`), `Range 206` mid-block resume, negative `range ignored`, `SHA-256`, and Godot `4.7.2` restart/mount (`0` reqs, `5/5` assets). See [PHASE24_M1_CDN_POC_REPORT.md](reports/PHASE24_CDN_POC/PHASE24_M1_CDN_POC_REPORT.md).
+   - **Phase 24 M2 Benchmark PASSED:** Recommended **`L6 / 1 MiB` (`mtime=0, OS=255`)** across all 7 packs (`990.32 -> 685.35 MiB`, **`30.80%` saved**). Upload pack-by-pack (peak `312.3 MiB` temp disk) once R2 is approved. See [PHASE24_M2_SEVEN_PACK_BENCHMARK.md](reports/PHASE24_CDN_POC/PHASE24_M2_SEVEN_PACK_BENCHMARK.md).
    - Add `jobsro_asset_ledger.json`, `codeStamp`, and `(size, mtime) -> sha256` hash cache to offline PCK build scripts.
    - Activate `e.gz` `4 MiB` block-gzip (already supported by `content6.gd:267`) and move immutable PCKs to **Cloudflare R2** (ensure NO `Content-Encoding` on `.pck`/`.bgz` so `HTTP 206 Range` stays exact!).
    - Target clean-install download ≤ `350 MiB` (`core-base` + `province-jangan`), keeping `v7`/`v8`/`v9` `Shell 6` backward-compatible.
