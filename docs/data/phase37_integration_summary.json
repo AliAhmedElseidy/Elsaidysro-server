@@ -1,0 +1,92 @@
+{
+  "phase": 37,
+  "date": "2026-12-31",
+  "baseline_commit": "db26315",
+  "opensro_ref_commit": "621bf13",
+  "production_impact": "NONE_STAGING_ONLY",
+  "visual_render_mode": "Godot 4.7.2 OpenGL 4.5 (Mesa 25.2.8 llvmpipe via xvfb-run, 1024x576)",
+  "visual_scenes": {
+    "01_player_character.png": "PASS",
+    "02_armor_weapon_combos.png": "PASS_REFRAMED",
+    "03_npc_kisaeng6.png": "PASS",
+    "04_monsters_trio.png": "PASS",
+    "05_pet_and_devil.png": "PASS",
+    "06_combat_animations.png": "PASS",
+    "07_fx2_skill_effects.png": "PASS_LIVE_FX2_3",
+    "08_map_environment.png": "PARTIAL_SUBMESH_LIGHTMAP"
+  },
+  "integration": {
+    "phase": 37,
+    "date": "2026-12-31",
+    "bsr_categories": {
+      "total": 5563,
+      "char": 56,
+      "item": 1894,
+      "mob": 305,
+      "npc": 251,
+      "cos_pet_mount": 61,
+      "other_world_props": 2996
+    },
+    "bmt_materials": 3133,
+    "live_client_mappings": {
+      "mob_models": 26,
+      "npc_models": 13,
+      "item_visuals": 2525,
+      "fx2_skill_groups": 400
+    },
+    "gaps_closed": {
+      "bms_0109_fixed": 14,
+      "ban_0101_fixed": 2,
+      "remaining_obsolete_or_unsupported": {
+        "bsk_empty_0b": 3,
+        "bsk_legacy_pre_jmx": 1,
+        "ban_legacy_pre_jmx": 1,
+        "efp_legacy_jmxveff_0000": 7,
+        "total": 12
+      }
+    },
+    "efp_runtime_audit": {
+      "already_in_live_pcks": 2086,
+      "efp_bin_parse_fail": 7,
+      "efp_bin_parse_ok": 2079,
+      "error_buckets": {
+        "unsupported JMXVEFF version 0000": 7
+      },
+      "missing_in_live_pcks": 0,
+      "sample_live": [
+        "battle/deco_charge_light_a.efp",
+        "battle/deco_force_dagger_cut.efp",
+        "battle/deco_force_onehand_cut.efp",
+        "battle/deco_force_twohand_cut.efp",
+        "battle/deco_force_twohand_pierce.efp",
+        "battle/deco_swordforce_dust_a.efp"
+      ],
+      "sample_missing": [],
+      "total_efp": 2086
+    },
+    "assemblies_built": 12,
+    "bsr_graph_stats": {
+      "total_bsr": 5563,
+      "with_bms": 5523,
+      "with_bmt": 5549,
+      "with_bsk": 1254,
+      "with_ban": 841
+    }
+  },
+  "staging_pck": {
+    "pck_name": "elsaidy_s6_p37_integrated_assets.pck",
+    "pck_path": "/opt/JOBSRO_STAGING/phase37_integration/pck_out/elsaidy_s6_p37_integrated_assets.pck",
+    "gz_path": "/opt/JOBSRO_STAGING/phase37_integration/pck_out/elsaidy_s6_p37_integrated_assets.pck.gz",
+    "files": 32,
+    "raw_bytes": 7613744,
+    "raw_sha256": "47b1efafa0241e66164c8d6b2f4961a7f6c8dd860eeac02261d66498f87ecb58",
+    "gz_bytes": 6864670,
+    "gz_sha256": "4a7baa60774c0137517f4c7587b91a3f3439c5803ec92fb27237ccd616bbec4b",
+    "saved_pct": 9.84,
+    "block_count": 8,
+    "block_size": 1048576,
+    "roundtrip_ok": true,
+    "smoke": "14/14 mounted, 12/12 probes, anim3_ok=true"
+  },
+  "physical_device_qa": "NOT_TESTED_USB_DISCONNECTED"
+}
