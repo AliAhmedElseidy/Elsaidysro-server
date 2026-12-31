@@ -21,3 +21,5 @@ Historical details remain preserved in [PHASE_HISTORY.md](PHASE_HISTORY.md) and 
 - Keep APK v11 and `PROTO=10` unchanged until a separately tested release is approved.
 - Phase 35–39 PCKs and the Phase 38 Android patch are staging-only.
 - No production deployment, DB mutation, CDN promotion, or OpenSRO change is implied by this changelog.
+
+- **Phase 40 (`2026-12-31` — Direct Production Asset Release & `APK v12` LIVE):** Deployed all `5` additive vSRO 1.188 packs (`P35`–`P39`) to `/var/www/godot/production/` (`11 → 16` live packs, `manifest.json` `30b22a7f...`, `1,512.65 MiB` raw / `874.27 MiB` `e.gz`, all `5/5` HTTPS `200`/`206`/`Range` verified). Integrated `p38`/`p39` additive `modelmap` + cached GLB fallback into `Elsaidysro-android` `scripts/entity.gd` (`55bfb5a`), published signed **`APK v12` (`0.12.0+12`, `35.75 MB`, `626349f3...`, cert `4950f922...`)** via `publish_apk.py` (`v11` preserved for rollback; Releases `07ab579`). **`17/17` `ALL_AUTOMATED_PASS`** + `P40_LIVE_16 mm=826 spawns=6/6 caps=0 eq_slots=8 fx=true node_delta=0`. `SM-A165F`: `NOT TESTED`. See [PHASE_40_REPORT.md](phases/phase-40/PHASE_40_REPORT.md).

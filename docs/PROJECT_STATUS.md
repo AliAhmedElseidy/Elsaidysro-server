@@ -54,3 +54,5 @@
 ## Safety
 
 No production deployment, APK rebuild, PM2 restart, DB mutation, live CDN PCK replacement, or OpenSRO modification was performed in Phases 35–39 or this documentation update. No asset binaries, secrets, private player data, or signing keys belong in public GitHub.
+
+- **Phase 40 Production Asset Release & `APK v12` (`LIVE`, 2026-12-31):** **`16` live PCKs** (`manifest.json` `30b22a7f...`, `shell5` `15` packs = `874.27 MiB` `e.gz`, all `5` P35–P39 packs `200`/`206` verified) + **`APK v12` (`0.12.0+12`, `35.75 MB`, `626349f3...`, cert `4950f922...`, Android `55bfb5a`, Releases `07ab579`)**. **`17/17` `ALL_AUTOMATED_PASS`** + `P40_LIVE_16` PASS (`nodes_delta=0`). `v11` rollback link `200 OK`; rollback script `/opt/JOBSRO_STAGING/backups/phase40_prod_release_20261231_115032/rollback.sh`. `SM-A165F`: `NOT TESTED`. See [PHASE_40_REPORT.md](phases/phase-40/PHASE_40_REPORT.md).

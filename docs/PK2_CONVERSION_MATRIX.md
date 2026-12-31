@@ -47,3 +47,5 @@
 ## 5. Operating Rule
 
 Freeze broad asset conversion. Do not reconvert completed formats or build a duplicate FX engine. Resolve an asset gap only when a gameplay feature has a concrete dependency. Keep all new assets additive, preserve hashes/manifests, and separate staging evidence from production and physical-device evidence.
+
+- **Phase 40 (`LIVE`, 2026-12-31):** Promoted all 5 additive packs (`P35`–`P39`) into `/var/www/godot/production/` (`11 → 16` live packs, `manifest.json` `30b22a7f...`, `826` merged `modelmap` keys via `APK v12`).

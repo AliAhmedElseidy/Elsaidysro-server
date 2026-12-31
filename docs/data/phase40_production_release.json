@@ -1,0 +1,88 @@
+{
+  "phase": 40,
+  "date": "2026-12-31",
+  "status": "LIVE_PRODUCTION_RELEASE",
+  "android_commit": "55bfb5a",
+  "releases_commit": "07ab579",
+  "apk_v12": {
+    "version": "0.12.0",
+    "versionCode": 12,
+    "packageId": "org.elsaidy.sro.jobsro.test",
+    "sizeBytes": 37486888,
+    "sha256": "626349f30a81f561950577e8a6a9b1004d64c4b1f0efc06831852517f76cacde",
+    "certSha256": "4950f922e6d5babde377612d5b6d721d56d7abea622dfa4b9cf48b625471b0d6",
+    "downloadUrl": "https://hag.elsaidy.org/downloads/JOBSRO_ELSAIDY_TEST_v12.apk",
+    "latestUrl": "https://hag.elsaidy.org/downloads/latest.apk?vc=12",
+    "rollbackV11Url": "https://hag.elsaidy.org/downloads/JOBSRO_ELSAIDY_TEST_v11.apk"
+  },
+  "manifest": {
+    "url": "https://hag.elsaidy.org/godot/production/manifest.json",
+    "version": "elsaidy-s6-fullworld-p40",
+    "sha256": "30b22a7f168cef71edbfa2b0c1c85856e6464a0ed7d5138e738d04d409af236d",
+    "shell5_pack_count": 15,
+    "total_live_packs": 16,
+    "shell5_raw_mib": 1512.65,
+    "shell5_gz_mib": 874.27
+  },
+  "deployed_additive_packs": [
+    {
+      "phase": "P35",
+      "file": "elsaidy_s6_p35_audio_ui_ext.pck",
+      "raw_bytes": 124698960,
+      "raw_sha256": "5cc81b2f14e126953b65db302392559ff9c5cb3dd1b0e4fd78a85872feca8e0d",
+      "gz_file": "elsaidy_s6_p35_audio_ui_ext.pck.gz",
+      "gz_bytes": 105309687,
+      "gz_sha256": "73eaf57aa845c5cf48fb8fb6a781e25bb4be4834402a7ef6df900dfa4a240cd9",
+      "blocks": 119,
+      "url": "https://hag.elsaidy.org/godot/production/elsaidy_s6_p35_audio_ui_ext.pck.gz"
+    },
+    {
+      "phase": "P36",
+      "file": "elsaidy_s6_p36_jmxv_3d.pck",
+      "raw_bytes": 613582320,
+      "raw_sha256": "0ef8dcff5f9e68340c473427641de95383ea58278cdb57e7e2c376d0b3aa3b6f",
+      "gz_file": "elsaidy_s6_p36_jmxv_3d.pck.gz",
+      "gz_bytes": 188777808,
+      "gz_sha256": "00e461e279473223e01aaee3ab30ac1c132d151f81870df1dd99dfa7a79d8248",
+      "blocks": 586,
+      "url": "https://hag.elsaidy.org/godot/production/elsaidy_s6_p36_jmxv_3d.pck.gz"
+    },
+    {
+      "phase": "P37",
+      "file": "elsaidy_s6_p37_integrated_assets.pck",
+      "raw_bytes": 7613744,
+      "raw_sha256": "47b1efafa0241e66164c8d6b2f4961a7f6c8dd860eeac02261d66498f87ecb58",
+      "gz_file": "elsaidy_s6_p37_integrated_assets.pck.gz",
+      "gz_bytes": 6864670,
+      "gz_sha256": "4a7baa60774c0137517f4c7587b91a3f3439c5803ec92fb27237ccd616bbec4b",
+      "blocks": 8,
+      "url": "https://hag.elsaidy.org/godot/production/elsaidy_s6_p37_integrated_assets.pck.gz"
+    },
+    {
+      "phase": "P38",
+      "file": "elsaidy_s6_p38_runtime_activation.pck",
+      "raw_bytes": 9658848,
+      "raw_sha256": "1fa421b242b75d0044f1b7557920c0e1ca2a3d18a6051e4ca8c82fceeb012116",
+      "gz_file": "elsaidy_s6_p38_runtime_activation.pck.gz",
+      "gz_bytes": 7865355,
+      "gz_sha256": "2d7889de4fe32ac14b76a0d0f44027da8deb68ddb85e51c52646934151ba1686",
+      "blocks": 10,
+      "url": "https://hag.elsaidy.org/godot/production/elsaidy_s6_p38_runtime_activation.pck.gz"
+    },
+    {
+      "phase": "P39",
+      "file": "elsaidy_s6_p39_remaining_entities.pck",
+      "raw_bytes": 206158356,
+      "raw_sha256": "151fa3edb6335021a8b5e3f43321952e8f4e9a9e283c78709769d30989c35296",
+      "gz_file": "elsaidy_s6_p39_remaining_entities.pck.gz",
+      "gz_bytes": 169666342,
+      "gz_sha256": "d4dd113f8b4814d135075676256457ee15f1d2681bf59cba725c97e54010bc39",
+      "blocks": 197,
+      "url": "https://hag.elsaidy.org/godot/production/elsaidy_s6_p39_remaining_entities.pck.gz"
+    }
+  ],
+  "backup_dir": "/opt/JOBSRO_STAGING/backups/phase40_prod_release_20261231_115032",
+  "rollback_script": "/opt/JOBSRO_STAGING/backups/phase40_prod_release_20261231_115032/rollback.sh",
+  "validation_suite": "17/17 ALL_AUTOMATED_PASS (23.23s), 16/16 live PCKs, Godot P40_LIVE_16 mm=826 spawns=6/6 caps=0 eq_slots=8 fx=true node_delta=0",
+  "samsung_a16_qa": "NOT_TESTED_USB_DISCONNECTED"
+}

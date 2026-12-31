@@ -59,3 +59,5 @@ This is the central index for the JOBSRO project. Phase reports are historical e
 - [Permanent Documentation Policy](DOCUMENTATION_POLICY.md): every completed task/phase must have a report, update the index and relevant living docs, and be pushed before being called published.
 - Preserve historical reports; do not upload secrets, player data, signing keys, or proprietary Joymax assets.
 - Do not infer that staging PCKs are live. Do not claim physical device validation unless ADB/device evidence exists.
+
+- **Phase 40 Production Release (`LIVE`, 2026-12-31):** [phases/phase-40/PHASE_40_REPORT.md](phases/phase-40/PHASE_40_REPORT.md) · Safe release JSON: [data/phase40_production_release.json](data/phase40_production_release.json) — **`16` live PCKs + `APK v12` (`0.12.0+12`) LIVE**

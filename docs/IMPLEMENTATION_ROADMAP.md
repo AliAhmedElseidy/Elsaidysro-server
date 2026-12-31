@@ -53,3 +53,5 @@ Freeze broad PK2 conversion. Use converted assets as needed, but do not create a
 - Client UI integration and honest error states.
 - Staging-only deployment/test first; production only with backup and rollback.
 - Phase report + index/status/changelog/roadmap updates pushed to GitHub.
+
+- **Phase 40 Production Asset Release (`DONE`, 2026-12-31):** All 5 additive packs (`P35`–`P39`) deployed live (`16` PCKs) + `APK v12` (`0.12.0+12`) published (`55bfb5a` / `07ab579`).

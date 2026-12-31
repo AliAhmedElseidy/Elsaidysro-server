@@ -56,3 +56,5 @@ No new FPS, memory, thermal, crash, or rendering claims are made for the Phase 3
 - Client UI contract tests and Godot parse/headless checks.
 - Staging only, with rollback artifact and report.
 - Physical device acceptance after Samsung A16 reconnects; do not block server-side development on disconnected USB.
+
+- **Phase 40 Live Release QA (`2026-12-31`):** `run_jobsro_validation.py` **`17/17` `ALL_AUTOMATED_PASS` (`23.23s`)**, `16/16` live PCKs, `5/5` new packs HTTPS `200`/`206`/`Range`/`no-CE`, `P40_LIVE_16` PASS (`mm=826, spawns=6/6, caps=0, eq_slots=8, fx=true, node_delta=0`), `APK v12` + `v11` rollback HTTPS `200`. `SM-A165F`: `NOT TESTED` (USB disconnected).
