@@ -1,0 +1,150 @@
+{
+  "phase": 39,
+  "date": "2026-12-31",
+  "baseline_commit": "3a8c892",
+  "decision": "A_ASSET_PIPELINE_COMPLETE",
+  "production_impact": "NONE_STAGING_ONLY",
+  "samsung_a16_qa": "NOT_TESTED_USB_DISCONNECTED",
+  "p39_activation": {
+    "ok_by_cat": {
+      "mob": 185,
+      "npc": 162,
+      "cos": 39
+    },
+    "fail_by_cat": {
+      "npc": 1
+    },
+    "total_ok": 386,
+    "total_fail": 1,
+    "failures": [
+      {
+        "cat": "npc",
+        "stem": "empty",
+        "bsr": "res/npc/common/empty.bsr",
+        "reason": "no_bms_in_bsr"
+      }
+    ],
+    "skel_stats": {
+      "with_bsk": 374,
+      "no_bsk_rigid": 12
+    },
+    "clip_stats": {
+      "idle": 230,
+      "walk": 171,
+      "attack": 160
+    }
+  },
+  "missing_refs": {
+    "bmt_tex_missing": 27,
+    "bmt_tex_resolved": "11321/11348",
+    "bsr_bms_missing": 48,
+    "bsr_bms_resolved": "21936/21984"
+  },
+  "final_bsr_totals": {
+    "mob": "305/305 (100.00%)",
+    "npc": "250/251 (99.60%; only empty.bsr)",
+    "cos_pet_mount": "61/61 (100.00%)",
+    "combined": "616/617 (99.84%)"
+  },
+  "qa_metrics": {
+    "armor_equipment_qa": {
+      "female_heavy08": {
+        "attached_slots": [
+          "boots",
+          "chest",
+          "gloves",
+          "head",
+          "pants",
+          "shoulder",
+          "weapon"
+        ],
+        "bones": 45,
+        "female_flag": true,
+        "slot_count": 7
+      },
+      "male_heavy08": {
+        "attached_slots": [
+          "boots",
+          "chest",
+          "gloves",
+          "head",
+          "pants",
+          "shield",
+          "shoulder",
+          "weapon"
+        ],
+        "bones": 43,
+        "female_flag": false,
+        "slot_count": 8
+      },
+      "male_pirate_avatar": {
+        "attached_slots": [
+          "avatarAttach",
+          "avatarDress",
+          "avatarHat",
+          "weapon"
+        ],
+        "bones": 43,
+        "female_flag": false,
+        "slot_count": 4
+      }
+    },
+    "jangan_world_ok": false,
+    "mem_end_mib": 145.84,
+    "modelmap_total": 826,
+    "mounted_pcks": "16/16",
+    "node_delta_after_clear": 0,
+    "ovl_ok": true,
+    "p39_files_miss": 0,
+    "p39_files_ok": 371,
+    "p39_keys_added": 371,
+    "p39_showcase": [
+      {
+        "bones": 67,
+        "clips": 3,
+        "fallback_capsule": false,
+        "key": "mob_achnish"
+      },
+      {
+        "bones": 38,
+        "clips": 3,
+        "fallback_capsule": false,
+        "key": "mob_aker"
+      },
+      {
+        "bones": 36,
+        "clips": 0,
+        "fallback_capsule": false,
+        "key": "npc_asiaminor_ferry1"
+      },
+      {
+        "bones": 41,
+        "clips": 2,
+        "fallback_capsule": false,
+        "key": "mount_c_dhorse4"
+      },
+      {
+        "bones": 36,
+        "clips": 3,
+        "fallback_capsule": false,
+        "key": "mount_ch_guard_bow"
+      }
+    ],
+    "world_fx_spawned": 2
+  },
+  "staging_pck": {
+    "pck_name": "elsaidy_s6_p39_remaining_entities.pck",
+    "pck_path": "/opt/JOBSRO_STAGING/phase39_complete/pck_out/elsaidy_s6_p39_remaining_entities.pck",
+    "gz_path": "/opt/JOBSRO_STAGING/phase39_complete/pck_out/elsaidy_s6_p39_remaining_entities.pck.gz",
+    "files": 374,
+    "raw_bytes": 206158356,
+    "raw_sha256": "151fa3edb6335021a8b5e3f43321952e8f4e9a9e283c78709769d30989c35296",
+    "gz_bytes": 169666342,
+    "gz_sha256": "d4dd113f8b4814d135075676256457ee15f1d2681bf59cba725c97e54010bc39",
+    "saved_pct": 17.7,
+    "block_count": 197,
+    "block_size": 1048576,
+    "roundtrip_ok": true,
+    "combined_ext_keys": 395
+  }
+}

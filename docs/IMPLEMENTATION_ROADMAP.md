@@ -23,7 +23,7 @@ Audit findings are strictly separated from completed fixes. No item is marked co
 
 ## `P2` — Complete Original Assets, Visuals, Animations & Effects
 1. **Batch E (`fx` & `Music.pk2`):** Convert `26` missing `[fx]` JSONs + `roc_smoke.json` + remaining `7` OGG tracks.
-2. **Batch F (Models/Equipment/Mobs):** *(Phase 36 staging pipeline DONE: `17,072/17,086` `.bms` → `.glb`, `807/811` `.bsk`, `70/70` `.cpd`; Phase 37 closed 14/14 BMS 0109 + 12 BSR assemblies + OpenGL 4.5 QA; Phase 38 staging runtime activation DONE (`entity_gd_p38_runtime.patch` + `23` animated mobs/NPCs/mounts verified `15/15`); prod promotion pending owner approval)* Integrate remaining `1,317` `Data.pk2` stems cleanly (additive PCK).
+2. **Batch F (Models/Equipment/Mobs):** *(Phase 36 staging pipeline DONE: `17,072/17,086` `.bms` → `.glb`, `807/811` `.bsk`, `70/70` `.cpd`; Phase 37 closed 14/14 BMS 0109 + 12 BSR assemblies + OpenGL 4.5 QA; Phase 38 staging runtime activation DONE (`entity_gd_p38_runtime.patch` + `23` animated mobs/NPCs/mounts verified `15/15`); Phase 39 COMPLETE: 616/617 mob/NPC/cos activated (`16/16` PCKs, `826` keys, Decision A); prod promotion pending owner approval)* Integrate remaining `1,317` `Data.pk2` stems cleanly (additive PCK).
 3. **Batch G (Skeleton-Verified `.ban` Animations):** *(Phase 36 staging pipeline DONE: `3,663/3,666` `.ban` parsed; runtime binding pending)* Expand clips beyond `["idle","walk"]` (e.g., `eu_tstaff08_gold`).
 4. **Batch H (Remaining Zones & `charsel_*`):** Convert `12` metadata-only special zones where full source data exists.
 5. **Guild Union / War / Boss & Economy/Alchemy Polish:** `steady`/`immortal`, durability wear, Magic Pop, `_InventoryForAvatar`.
