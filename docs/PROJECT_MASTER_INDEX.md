@@ -37,3 +37,8 @@ This index organizes the central JOBSRO documentation hosted in `AliAhmedElseidy
 ## Machine-Readable Manifests & Historical Archives
 - Safe asset manifest (no binaries/secrets): [data/v138_asset_manifest.json](data/v138_asset_manifest.json)
 - Preserved historical reports: `docs/reports/`, [PHASE_HISTORY.md](PHASE_HISTORY.md), [MASTER_TEST_RESULTS.md](MASTER_TEST_RESULTS.md), [DATABASE_MAP.md](DATABASE_MAP.md), [PROTOCOL_MAP.md](PROTOCOL_MAP.md), [OPEN-SRO_COMPARISON.md](OPEN-SRO_COMPARISON.md), [OPEN_SRO_GAP_MATRIX.md](OPEN_SRO_GAP_MATRIX.md), [FULL_APK_FEATURE_AUDIT.md](FULL_APK_FEATURE_AUDIT.md), [LOGIN_ROC_CHARACTER_SELECT.md](LOGIN_ROC_CHARACTER_SELECT.md), [RETURN_BUFF_VALIDATION.md](RETURN_BUFF_VALIDATION.md).
+
+## Governance & Phase Reports
+- **Permanent Documentation Policy:** [DOCUMENTATION_POLICY.md](DOCUMENTATION_POLICY.md)
+- **Standardized Report Folders:** `docs/phases/phase-XX/`, `docs/audits/`, `docs/testing/`, `docs/releases/`
+- **Phase 34 Report:** [phases/phase-34/PHASE_34_REPORT.md](phases/phase-34/PHASE_34_REPORT.md)
