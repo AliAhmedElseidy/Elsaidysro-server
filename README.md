@@ -44,3 +44,7 @@ Never commit secrets, `.env`, production `config.json`, `data/accounts.json`, da
 ## Android APK Atomic Publisher
 - `tools/publish_apk.py` & `tools/rollback_apk.py`: atomic APK install, `latest.apk` symlink swap, `releases.json` metadata backup/update, and non-destructive rollback (deployed at `/opt/jobsro-release/`).
 - Live Download Page: https://hag.elsaidy.org/download
+
+## Master Documentation (Central Source of Truth)
+- **Repository Responsibility:** Node.js `v20.20.2` (`PROTO=10`) server, SQL persistence, automated test suites, atomic APK publisher, and **central project documentation**.
+- **Master Index:** [docs/PROJECT_MASTER_INDEX.md](docs/PROJECT_MASTER_INDEX.md) (13 core documents + safe [v138_asset_manifest.json](docs/data/v138_asset_manifest.json)).

@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-31",
+  "sourceTarget": "vSRO 1.188",
+  "catalogDocName": "V138_ASSET_CATALOG.md",
+  "notice": "Safe metadata manifest only \u2014 contains ZERO proprietary Joymax binaries or secrets.",
+  "repos": {
+    "server": "3a78227",
+    "android": "6090600",
+    "releases": "7939571",
+    "opensroRef": "621bf13"
+  },
+  "pk2Archives": [
+    {
+      "name": "Data.pk2",
+      "size_bytes": 2136580096
+    },
+    {
+      "name": "Map.pk2",
+      "size_bytes": 929021952
+    },
+    {
+      "name": "Media.pk2",
+      "size_bytes": 732082176
+    },
+    {
+      "name": "Music.pk2",
+      "size_bytes": 62140416
+    },
+    {
+      "name": "Particles.pk2",
+      "size_bytes": 81129472
+    }
+  ],
+  "ledgerSummary": {
+    "totalEntries": 86657,
+    "byArchive": {
+      "Data.pk2": 49467,
+      "Media.pk2": 19499,
+      "Map.pk2": 14354,
+      "Particles.pk2": 3292,
+      "Music.pk2": 45
+    },
+    "byStatus": {
+      "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 57980,
+      "EXTRACTED_DATA_OFFLINE_COMPILED": 15684,
+      "INTEGRATED_CONVERTED_STEM": 8067,
+      "NOT_INTEGRATED_IN_GODOT": 4926
+    }
+  },
+  "assetGroups": {
+    "01_characters_body_hair": {
+      "files": 193,
+      "size_mb": 5.25,
+      "top_formats": {
+        ".bms": 124,
+        ".bsr": 54,
+        ".cpd": 9,
+        ".bsk": 6
+      },
+      "statuses": {
+        "NOT_INTEGRATED_IN_GODOT": 9,
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 184
+      }
+    },
+    "02_equipment_weapons_armor": {
+      "files": 3262,
+      "size_mb": 22.37,
+      "top_formats": {
+        ".bsr": 1574,
+        ".bms": 1434,
+        ".bsk": 254
+      },
+      "statuses": {
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 2879,
+        "INTEGRATED_CONVERTED_STEM": 383
+      }
+    },
+    "03_avatar_devil_pet_mount": {
+      "files": 907,
+      "size_mb": 13.65,
+      "top_formats": {
+        ".bms": 470,
+        ".bsr": 408,
+        ".bsk": 27,
+        ".txt": 2
+      },
+      "statuses": {
+        "EXTRACTED_DATA_OFFLINE_COMPILED": 2,
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 888,
+        "INTEGRATED_CONVERTED_STEM": 17
+      }
+    },
+    "04_npcs_monsters": {
+      "files": 2754,
+      "size_mb": 33.89,
+      "top_formats": {
+        ".bms": 1847,
+        ".bsr": 531,
+        ".bsk": 375,
+        ".cpd": 1
+      },
+      "statuses": {
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 2219,
+        "INTEGRATED_CONVERTED_STEM": 534,
+        "NOT_INTEGRATED_IN_GODOT": 1
+      }
+    },
+    "05_maps_terrain_env": {
+      "files": 14354,
+      "size_mb": 882.98,
+      "top_formats": {
+        ".m": 3442,
+        ".o": 3442,
+        ".t": 3432,
+        ".o2": 3300,
+        ".ddj": 724,
+        ".ifo": 7
+      },
+      "statuses": {
+        "EXTRACTED_DATA_OFFLINE_COMPILED": 10183,
+        "NOT_INTEGRATED_IN_GODOT": 3447,
+        "INTEGRATED_CONVERTED_STEM": 72,
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 652
+      }
+    },
+    "06_textures_materials": {
+      "files": 17421,
+      "size_mb": 748.75,
+      "top_formats": {
+        ".ddj": 14285,
+        ".bmt": 3131,
+        ".tga": 2,
+        ".bms": 2,
+        ".bsk": 1
+      },
+      "statuses": {
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 16554,
+        "INTEGRATED_CONVERTED_STEM": 866,
+        "NOT_INTEGRATED_IN_GODOT": 1
+      }
+    },
+    "07_animations": {
+      "files": 3596,
+      "size_mb": 136.44,
+      "top_formats": {
+        ".ban": 3563,
+        ".bms": 30,
+        ".bsk": 3
+      },
+      "statuses": {
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 3534,
+        "INTEGRATED_CONVERTED_STEM": 62
+      }
+    },
+    "08_fx_particles": {
+      "files": 3382,
+      "size_mb": 87.21,
+      "top_formats": {
+        ".efp": 2086,
+        ".ddj": 942,
+        ".bms": 237,
+        ".ban": 103,
+        ".txt": 9,
+        ".c": 2
+      },
+      "statuses": {
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 755,
+        "INTEGRATED_CONVERTED_STEM": 2616,
+        "NOT_INTEGRATED_IN_GODOT": 2,
+        "EXTRACTED_DATA_OFFLINE_COMPILED": 9
+      }
+    },
+    "09_ui_icons_fonts": {
+      "files": 16765,
+      "size_mb": 395.99,
+      "top_formats": {
+        ".ddj": 16712,
+        ".dat": 45,
+        ".ttf": 3,
+        ".tga": 2,
+        ".txt": 2,
+        "(none)": 1
+      },
+      "statuses": {
+        "NOT_INTEGRATED_IN_GODOT": 50,
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 14358,
+        "INTEGRATED_CONVERTED_STEM": 2355,
+        "EXTRACTED_DATA_OFFLINE_COMPILED": 2
+      }
+    },
+    "10_audio_music": {
+      "files": 2204,
+      "size_mb": 222.97,
+      "top_formats": {
+        ".wav": 2159,
+        ".ogg": 45
+      },
+      "statuses": {
+        "INTEGRATED_CONVERTED_STEM": 1033,
+        "NOT_INTEGRATED_IN_GODOT": 1171
+      }
+    },
+    "other_data_tables": {
+      "files": 21819,
+      "size_mb": 1163.55,
+      "top_formats": {
+        ".bms": 12942,
+        ".nvm": 5040,
+        ".bsr": 2996,
+        ".txt": 425,
+        ".bsk": 144,
+        ".dat": 79
+      },
+      "statuses": {
+        "EXTRACTED_DATA_OFFLINE_COMPILED": 5488,
+        "INTEGRATED_CONVERTED_STEM": 129,
+        "NOT_INTEGRATED_IN_GODOT": 245,
+        "EXTRACTED_NEEDS_CONVERSION_OR_FORMAT_UNSUPPORTED": 15957
+      }
+    }
+  },
+  "livePckPacks": {
+    "version": "elsaidy-s6-fullworld-1",
+    "pack_count": 11,
+    "raw_total": 1095192304,
+    "gz_total": 765687189,
+    "packs": [
+      {
+        "name": "elsaidy_s6_base_imported.pck",
+        "role": "base",
+        "raw": 470776164,
+        "gz": 327436203,
+        "sha256": "2cbdfd6b7aab449fcc98e67d13b65ac2c643029c687ea7a32c6af32f005994e8"
+      },
+      {
+        "name": "elsaidy_s6_jangan_world.pck",
+        "role": "additive",
+        "raw": 42655652,
+        "gz": 24092280,
+        "sha256": "d99345469beaa82b0e9d7241285cfc8e0dccd760a8630994485611bc85b6c6ed"
+      },
+      {
+        "name": "elsaidy_s6_visual_recovery.pck",
+        "role": "additive",
+        "raw": 181714420,
+        "gz": 156298096,
+        "sha256": "04114d83b131fff45610b517cf8d8a3098335dd1f4bc27acd89584bc09762289"
+      },
+      {
+        "name": "elsaidy_s6_phase8_integration.pck",
+        "role": "additive",
+        "raw": 151617736,
+        "gz": 117999279,
+        "sha256": "e30288bb81a572381db7d193642c7a6aee567abc74224f02073009885b572ba1"
+      },
+      {
+        "name": "elsaidy_s6_phase9_core_assets.pck",
+        "role": "additive",
+        "raw": 7999716,
+        "gz": 5824377,
+        "sha256": "fcd52c62eef755a4bdc030e5b2f932324490d7242a55ee90f485cf65ffd2bcb7"
+      },
+      {
+        "name": "elsaidy_s6_phase9_provinces.pck",
+        "role": "additive",
+        "raw": 183640580,
+        "gz": 86984835,
+        "sha256": "de4d469071a01b3d33932a229ef99b8cfc2f800448e9e6eb9b4224bc50b6c3a4"
+      },
+      {
+        "name": "elsaidy_s6_phase16_stabilization.pck",
+        "role": "additive",
+        "raw": 20612,
+        "gz": 5526,
+        "sha256": "7408af6a35ae08a6f6365cfbe7ef49e7bccd33fc4e578889b9de1d8ede19cde5"
+      },
+      {
+        "name": "elsaidy_s6_p25_detail_fx.pck",
+        "role": "additive",
+        "raw": 8813860,
+        "gz": 8535746,
+        "sha256": "69562624709ebda180337d8ac03467c5c5f7e0127c9d087d64839256e6c98d5b"
+      },
+      {
+        "name": "elsaidy_s6_p25_arenas.pck",
+        "role": "additive",
+        "raw": 32887748,
+        "gz": 24750945,
+        "sha256": "8817b870d40470f99edc526f7877dee91799dfb7cc19c2eb64be80d60ca99f03"
+      },
+      {
+        "name": "elsaidy_s6_p25_hd_icons.pck",
+        "role": "additive",
+        "raw": 11164452,
+        "gz": 10553242,
+        "sha256": "f99c204cef6f792fddd0f6e406a06d37359e2ba897ac24c7abec0c41c73b00b4"
+      },
+      {
+        "name": "elsaidy_s6_login_roc.pck",
+        "role": "additive",
+        "raw": 3901364,
+        "gz": 3206660,
+        "sha256": "290c0f29402d4b6e1e7a0fad8c4514b183c5bd1720b3528027afb7ad7699898b"
+      }
+    ]
+  },
+  "sroVtLogRequired": false
+}
