@@ -58,3 +58,8 @@ No new FPS, memory, thermal, crash, or rendering claims are made for the Phase 3
 - Physical device acceptance after Samsung A16 reconnects; do not block server-side development on disconnected USB.
 
 - **Phase 40 Live Release QA (`2026-12-31`):** `run_jobsro_validation.py` **`17/17` `ALL_AUTOMATED_PASS` (`23.23s`)**, `16/16` live PCKs, `5/5` new packs HTTPS `200`/`206`/`Range`/`no-CE`, `P40_LIVE_16` PASS (`mm=826, spawns=6/6, caps=0, eq_slots=8, fx=true, node_delta=0`), `APK v12` + `v11` rollback HTTPS `200`. `SM-A165F`: `NOT TESTED` (USB disconnected).
+
+## Phase 40 Hotfix Updater Verification (`2026-12-31`, `APK v13`)
+- **Automated live HTTPS updater suite (Godot `4.7.2` headless):** **PASS (`TEST_EXIT=0`)** — `boot.channel=production` with `OS.is_debug_build()=true`, manifest `HTTP 200` (`446 ms`, `16` packs), upgrade delta `5` missing packs (`478,483,862 B`), `P37` full download/SHA-256/mount (`397 ms`), `P38` mid-block truncation + `Range 206` resume/SHA-256/mount (`575 ms`).
+- **Published HTTPS checks (`v13`, `latest.apk?vc=13`, `v12` rollback, `releases.json`, `manifest.json`, `health`):** **ALL HTTP 200 PASS**; exact SHA-256 verified.
+- **Physical device (`SM-A165F`):** **NOT TESTED** (USB disconnected).
