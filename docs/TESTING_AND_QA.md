@@ -63,3 +63,8 @@ No new FPS, memory, thermal, crash, or rendering claims are made for the Phase 3
 - **Automated live HTTPS updater suite (Godot `4.7.2` headless):** **PASS (`TEST_EXIT=0`)** — `boot.channel=production` with `OS.is_debug_build()=true`, manifest `HTTP 200` (`446 ms`, `16` packs), upgrade delta `5` missing packs (`478,483,862 B`), `P37` full download/SHA-256/mount (`397 ms`), `P38` mid-block truncation + `Range 206` resume/SHA-256/mount (`575 ms`).
 - **Published HTTPS checks (`v13`, `latest.apk?vc=13`, `v12` rollback, `releases.json`, `manifest.json`, `health`):** **ALL HTTP 200 PASS**; exact SHA-256 verified.
 - **Physical device (`SM-A165F`):** **NOT TESTED** (USB disconnected).
+
+## Phase 41 Job Goods Delivery Verification (`2026-12-31`, `PRODUCTION`)
+- **Real-SQL integration & exploit suite (`server/test_job_goods_delivery.mjs`):** **PASS (`8/8` groups, synthetic rows cleaned up)** — p2p trade isolation, safe-zone vs outdoor enforcement, shop/buy/price-spoof validation, same-town resell blocked, restart SQL persistence, concurrent 3× double-delivery blocked + Hunter `15%` escort share, outdoor Thief kill + concurrent 2× pick race + `0.75x` fence sell, Hunter Thief-kill bounty + `60s` owner recovery.
+- **Full master validation suite (`tools/run_jobsro_validation.py`):** **PASS (`17/17` groups, `21.86s`)** — including `test_job_and_p0_security.mjs`, `test_load_stress.mjs` (`0` errors, `p95=17.12ms`), `16/16` live packs, `health` `200`, `ws` `101` (`proto=10`), Godot smoke `16/16`.
+- **Physical device multi-player QA (`SM-A165F`):** **NOT TESTED** (USB disconnected).

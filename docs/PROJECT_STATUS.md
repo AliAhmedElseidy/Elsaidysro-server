@@ -61,3 +61,8 @@ No production deployment, APK rebuild, PM2 restart, DB mutation, live CDN PCK re
 - **Live Android client:** `JOBSRO_ELSAIDY_TEST_v13.apk` (`0.13.0+13`, `37,490,984 B`, SHA-256 `fac75371...`, cert `4950f922...`, commit `2cc89fc`). `v12` preserved for rollback.
 - **Root cause fixed:** `boot.gd:51` previously routed debug-exported APKs to `/godot/staging/manifest.json` (`HTTP 404`) and fell back to cached `11`-pack `current.json`. Now defaults to `production` (`16` packs, downloads only missing `P35–P39` = `456.32 MiB`) with full progress UI.
 - **Physical QA (`SM-A165F`):** `NOT TESTED` (USB disconnected during hotfix).
+
+## Phase 41 (2026-12-31) — Job Goods Delivery (`PRODUCTION` LIVE)
+- **Backend & SQL (`COMPLETE`, `PRODUCTION`):** Full Trader / Hunter / Thief Job Goods Delivery live in `server/sistem_job.js` + `server/server.js` hooks backed by 5 new reversible SQL tables (`WebJobTransport`, `WebJobCargo`, `WebJobDrop`, `WebJobSettlement`, `WebJobCaravanDeposit`). `sistem_ticaret.js` (p2p trade) and `PROTO=10` untouched.
+- **Verification:** `8/8` real-SQL integration & exploit tests `PASS` + `17/17` master suite `ALL_AUTOMATED_PASS` (`21.86s`, health `200`). Physical device multi-player QA `NOT TESTED` (`SM-A165F` disconnected).
+- **Backup & Rollback:** `/opt/JOBSRO_STAGING/backups/phase41_job_delivery_20261231132719/rollback.sh` · Report: [PHASE_41_JOB_GOODS_DELIVERY_REPORT.md](phases/phase-41/PHASE_41_JOB_GOODS_DELIVERY_REPORT.md).

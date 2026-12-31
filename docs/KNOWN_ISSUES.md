@@ -49,3 +49,8 @@ Phase 39 decision **A — ASSET PIPELINE COMPLETE** for the gameplay-required ba
 ## Phase 40 Hotfix (2026-12-31) — Resolved & Remaining
 - **RESOLVED (`COMPLETE`, `Elsaidysro-android` `2cc89fc`, `APK v13` `PRODUCTION`):** `scripts/boot/boot.gd:51` routed `--export-debug` APKs to `/godot/staging/manifest.json` (`HTTP 404`) and fell back to cached `11`-pack `current.json`, skipping `P35–P39` (`478,483,862 B`). Fixed to default to `production` unless `OS.has_feature("staging")` is set, ignore stale `updater.cfg` `staging`, upgrade progress UI, increase manifest attempts `2 → 4`, and surface SHA-256 retry status. See [PHASE_40_HOTFIX_UPDATER_REPORT.md](phases/phase-40/PHASE_40_HOTFIX_UPDATER_REPORT.md).
 - **OPEN (`NOT TESTED`):** Physical device acceptance of `APK v13` (`0.13.0+13`) on Samsung `SM-A165F` (`RK8Y10222SL`) — USB disconnected during hotfix verification. Confirm visible `456.3 MiB` `P35–P39` download and `16/16` mount once reconnected.
+
+## Phase 41 (2026-12-31) — Resolved & Remaining
+- **RESOLVED (`COMPLETE`, `PRODUCTION`):** Full Job Goods Delivery purchase → SQL cargo → cross-town delivery → Thief steal/fence → Hunter escort/bounty lifecycle implemented in `server/sistem_job.js` with persistent SQL tables and idempotent settlement ledger (previously JS `Map` deposit escrow only). See [PHASE_41_JOB_GOODS_DELIVERY_REPORT.md](phases/phase-41/PHASE_41_JOB_GOODS_DELIVERY_REPORT.md).
+- **OPEN (`NOT TESTED`):** Physical multi-player UI QA of `trade_shop`/`trade_cart`/`trade_hud` on Samsung `SM-A165F` (USB disconnected).
+- **OPEN (`PARTIAL`):** Dynamic town supply/demand quote fluctuation and server-driven transport HP damage / timed auto-walk progression ticks remain future enhancements.

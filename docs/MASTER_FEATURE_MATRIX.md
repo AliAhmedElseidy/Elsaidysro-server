@@ -83,3 +83,11 @@ This matrix is a scope/status view, not a single percentage. Phase 39 closes the
 |---|---|---|
 | Android asset auto-updater (`boot.gd`, `content6.gd`) | **COMPLETE (automated) / NOT TESTED (device)** | `PRODUCTION` in `APK v13` (`0.13.0+13`, `2cc89fc`); `channel=production` under debug builds, `16` live packs, `missing=5` (`478,483,862 B`), `P37` full HTTPS download + `P38` `Range 206` resume + SHA-256 + mount **PASS** in Godot `4.7.2` headless. `SM-A165F` physical QA `NOT TESTED` (USB disconnected). |
 | Production CDN manifest & PCK delivery (`16` packs) | **COMPLETE (`PRODUCTION`)** | `elsaidy-s6-fullworld-p40`, SHA `30b22a7f...`, `HTTP 200` + `Range 206` verified; `APK v12` preserved for rollback. |
+
+## Phase 41 Update (2026-12-31)
+| System / Feature | Status | Evidence / Qualification |
+|---|---|---|
+| Job Goods Delivery (Trader buy/carry/deliver, `2.0x`) | **COMPLETE (`PRODUCTION`) / NOT TESTED (device)** | SQL-backed (`WebJobTransport`, `WebJobCargo`, `WebJobSettlement`), atomic double-delivery protection, same-town resell blocked; `8/8` real-SQL tests **PASS**. `APK v13` client UI already wired; `SM-A165F` `NOT TESTED`. |
+| Thief Kill / Drop / Steal / Fence (`0.75x`) | **COMPLETE (`PRODUCTION`) / NOT TESTED (device)** | Outdoor-only drops via `data/safe-areas.json`, concurrent pick race locked (`1` winner), self-steal blocked; **PASS** in real-SQL tests. |
+| Hunter Escort Share & Recovery Bounty (`15%`) | **COMPLETE (`PRODUCTION`) / NOT TESTED (device)** | Escort share on Trader delivery + Thief-kill bounty + `60s` owner recovery priority, idempotent SQL ledger; **PASS** in real-SQL tests. |
+| Player-to-Player Trade (`sistem_ticaret.js`) | **COMPLETE (unchanged)** | All 9 p2p `trade.*` messages return `false` from `sistem_job.js`. |

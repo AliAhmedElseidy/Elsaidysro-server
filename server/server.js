@@ -2166,6 +2166,7 @@ const PVP = createPvpSystem({
     try { return Boolean(sistemOrnegi('job')?.isJobHostile?.(a, b)); } catch { return false; }
   },
   onPlayerKill: (a, b) => {
+    try { Promise.resolve(sistemOrnegi('job')?.onPlayerKill?.(a, b)).catch(() => {}); } catch { /* ignore */ }
     try { return Boolean(sistemOrnegi('opensro_parity')?.arenaKill?.(a, b)); } catch { return false; }
   },
   log,
@@ -2502,6 +2503,10 @@ LOOP.basla();
  *
  * Modul dosyasi yoksa sessizce atlanir - eksik sistem sunucuyu durdurmaz.
  */
+const SAFE_AREAS_P41 = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(DATA, 'safe-areas.json'), 'utf8')); }
+  catch { return { zones: {} }; }
+})();
 const SISTEM_ADLARI = [
   // 1. dalga
   'envanter', 'stat-ustalik', 'dukkan', 'beceri', 'gorev',
@@ -2671,6 +2676,25 @@ function sistemCtx() {
     },
     saveGold: (ws) => {
       try { if (ws?.isAuthed) konumuKaydet(ws); } catch { /* ignore */ }
+    },
+    isSafeZone: (zoneId, x, z) => {
+      const areas = bolgeTanimi?.(zoneId)?.safeAreas ?? SAFE_AREAS_P41?.zones?.[zoneId];
+      if (Array.isArray(areas) && Number.isFinite(Number(x)) && Number.isFinite(Number(z))) {
+        for (const a of areas) {
+          const sh = a?.shape;
+          if (sh?.kind === 'box') {
+            const cx = (a.x ?? 0) + (sh.ox ?? 0);
+            const cz = (a.z ?? 0) + (sh.oz ?? 0);
+            if (Math.abs(x - cx) <= (sh.hx ?? 0) && Math.abs(z - cz) <= (sh.hz ?? 0)) return true;
+          } else if (sh?.kind === 'circle' || a?.radius) {
+            const r = sh?.r ?? a?.radius ?? 0;
+            const dx = x - (a.x ?? 0), dz = z - (a.z ?? 0);
+            if (dx * dx + dz * dz <= r * r) return true;
+          }
+        }
+        return false;
+      }
+      return String(zoneId ?? '').toLowerCase().includes('town');
     },
   };
 }
@@ -3119,6 +3143,7 @@ async function dunyayaAl(ws, tk, ch, surdurme = false) {
      kurulumlarini ona baglamis; sunucu uretmezse hicbiri calismiyordu. */
   try { Promise.resolve(PVP?.loadCharPk?.(ws)).catch(() => {}); } catch { /* ignore */ }
   girisKareleriniYolla(ws, surdurme ? 'surdurme' : 'giris');
+  try { sistemOrnegi('job')?.girisYolla?.(ws); } catch { /* ignore */ }
 
   log(`WS ${surdurme ? 'surdurme' : 'giris'}: ${ch.name} (entity ${ws.entityId}) -> ${ws.zoneId}`);
 }

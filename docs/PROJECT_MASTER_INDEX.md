@@ -63,3 +63,5 @@ This is the central index for the JOBSRO project. Phase reports are historical e
 - **Phase 40 Production Release (`LIVE`, 2026-12-31):** [phases/phase-40/PHASE_40_REPORT.md](phases/phase-40/PHASE_40_REPORT.md) · Safe release JSON: [data/phase40_production_release.json](data/phase40_production_release.json) — **`16` live PCKs + `APK v12` (`0.12.0+12`) LIVE**
 
 - **Phase 40 Hotfix (`2026-12-31`, LIVE `APK v13` `0.13.0+13`):** [PHASE_40_HOTFIX_UPDATER_REPORT.md](phases/phase-40/PHASE_40_HOTFIX_UPDATER_REPORT.md) — Fixed `boot.gd:51` `OS.is_debug_build()` → `staging` (`HTTP 404`) updater bug; `Android 2cc89fc`, `Releases fc9f49d`; `v12` retained for rollback.
+
+- **Phase 41 (`2026-12-31`, `PRODUCTION` LIVE):** [PHASE_41_JOB_GOODS_DELIVERY_REPORT.md](phases/phase-41/PHASE_41_JOB_GOODS_DELIVERY_REPORT.md) — Full SQL-backed Job Goods Delivery (Trader/Hunter/Thief, atomic claims, idempotent ledger, `data/safe-areas.json` town walls, `8/8` real-SQL + `17/17` master suite `PASS`; `APK v13` compatible, `SM-A165F` `NOT TESTED`).
