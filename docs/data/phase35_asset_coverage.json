@@ -1,0 +1,128 @@
+{
+  "phase": 35,
+  "date": "2026-12-31",
+  "sourceTarget": "vSRO 1.188",
+  "totalLedgerAssets": 86657,
+  "productionModified": false,
+  "apkV12Built": false,
+  "notice": "Safe metadata manifest only \u2014 ZERO proprietary Joymax assets or secrets.",
+  "completedConversions": {
+    "music_pk2_ogg": {
+      "total": 45,
+      "previouslyIntegrated": 38,
+      "newlyConverted": 7,
+      "coveragePct": 100.0
+    },
+    "data_prim_snd_wav": {
+      "total": 2159,
+      "previouslyIntegrated": 995,
+      "newlyConverted": 1164,
+      "coveragePct": 100.0,
+      "allRiffPcm": true
+    },
+    "tga_to_png": {
+      "total": 7,
+      "converted": 7,
+      "coveragePct": 100.0
+    },
+    "extless_icon_cos_cmd_inventory": {
+      "total": 1,
+      "converted": 1,
+      "coveragePct": 100.0
+    },
+    "unique_ddj_to_png": {
+      "total": 32663,
+      "alreadyHadPng": 19776,
+      "convertedStandard": 12198,
+      "convertedDxt2": 689,
+      "failed": 0,
+      "coveragePct": 100.0,
+      "stagingNewPngMb": 1304.5
+    },
+    "bmt_dependency_graph": {
+      "bmt_count": 3133,
+      "bmt_versions": {
+        "JMXVBMT 0102": 3133
+      },
+      "bmt_texture_refs": 11348,
+      "bmt_texture_refs_found": 11286,
+      "bsr_count": 5563,
+      "bsr_versions": {
+        "JMXVRES 0109": 5559,
+        "JMXVRES 0108": 3,
+        "JMXVRES 0107": 1
+      },
+      "bsr_bms_refs": 21984,
+      "bsr_bms_refs_found": 21935
+    }
+  },
+  "stagingAdditivePck": {
+    "pck": "/opt/JOBSRO_STAGING/phase35_assets/pck_out/elsaidy_s6_p35_audio_ui_ext.pck",
+    "pck_bytes": 124698960,
+    "pck_mb": 118.92,
+    "pck_sha256": "5cc81b2f14e126953b65db302392559ff9c5cb3dd1b0e4fd78a85872feca8e0d",
+    "gz": "/opt/JOBSRO_STAGING/phase35_assets/pck_out/elsaidy_s6_p35_audio_ui_ext.pck.gz",
+    "gz_bytes": 105309687,
+    "gz_mb": 100.43,
+    "gz_sha256": "73eaf57aa845c5cf48fb8fb6a781e25bb4be4834402a7ef6df900dfa4a240cd9",
+    "gz_blocks": 119,
+    "gz_saved_pct": 15.55,
+    "files_packed": 1179,
+    "mounted_packs": "12/12",
+    "probes_passed": "9/9",
+    "production_modified": false
+  },
+  "remainingUnsupportedOrPending": {
+    "bms_meshes": {
+      "count": 16694,
+      "format": "JMXVBMS 0110",
+      "reason": "Requires dedicated vertex/skinning GLB exporter"
+    },
+    "bsk_skeletons": {
+      "count": 502,
+      "format": "JMXVBSK 0101",
+      "reason": "Requires bone-hierarchy exporter paired with BMS/BAN"
+    },
+    "ban_animations": {
+      "count": 3601,
+      "format": "JMXVBAN 0102",
+      "reason": "Requires skeleton-verified bone-track exporter"
+    },
+    "efp_particles": {
+      "count": 2086,
+      "format": "JMXVEFF 0011",
+      "reason": "Requires EFP-to-JSON graph compiler or native ARM64 efpnative"
+    },
+    "cpd_compounds": {
+      "count": 70,
+      "format": "JMXVCPD 0101",
+      "reason": "Requires compound descriptor parser"
+    },
+    "dx9_shaders": {
+      "count": 62,
+      "formats": [
+        ".c",
+        ".psh",
+        ".vsh"
+      ],
+      "reason": "Incompatible DirectX 9 HLSL \u2014 replaced by Godot .gdshader"
+    },
+    "legacy_pc_only": {
+      "count": 146,
+      "formats": [
+        ".dat",
+        ".2dt"
+      ],
+      "reason": "Launcher/n_protect/legacy PC UI descriptors \u2014 not used on Android"
+    },
+    "server_offline_nav": {
+      "count": 18,
+      "formats": [
+        "ainavdata_*.dat"
+      ],
+      "reason": "Binary AI navmesh \u2014 server/offline only"
+    },
+    "missing_bmt_tex_refs": 62,
+    "missing_bsr_bms_refs": 49
+  }
+}

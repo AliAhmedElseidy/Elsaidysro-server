@@ -12,3 +12,4 @@ Historical phase entries are preserved in full in [PHASE_HISTORY.md](PHASE_HISTO
 - **Phase 31 (`2026-12-30 UTC` — `8fd2a77`):** Server Open-World PK & Karma (`pk_store.js` `WebCharPK`, `pvp.pk.*`, murderer restrictions, `16/16` WS+DB PASS).
 - **Phase 30 (`2026-12-30 UTC` — `d1ee1d8`):** Hardened PvP Cape (`switchLocked`, `10s` combat lock, atomic `revive`, `normCape`, disconnect/zone cleanup, `15/15` WS PASS).
 - **Earlier Phases (`1 → 29`):** See [PHASE_HISTORY.md](PHASE_HISTORY.md) & [RELEASE_HISTORY.md](RELEASE_HISTORY.md) (preserved untouched).
+- **Phase 35 (`2026-12-31` — Staging Conversion Pipeline):** Built reusable `tools/p35_asset_pipeline.py`, `p35_dxt2_batch.py`, `p35_pack_validate.py`. Achieved **`100%`** `.ddj` (`32,663/32,663`), `Music.pk2` (`45/45`), `prim/snd` (`2,159/2,159`), `.bmt/.bsr` graphs (`99.67%` refs), and validated staging `elsaidy_s6_p35_audio_ui_ext.pck` (`12/12` mounted). *No prod deploy, no APK v12.*

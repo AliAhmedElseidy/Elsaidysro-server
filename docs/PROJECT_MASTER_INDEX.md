@@ -42,3 +42,4 @@ This index organizes the central JOBSRO documentation hosted in `AliAhmedElseidy
 - **Permanent Documentation Policy:** [DOCUMENTATION_POLICY.md](DOCUMENTATION_POLICY.md)
 - **Standardized Report Folders:** `docs/phases/phase-XX/`, `docs/audits/`, `docs/testing/`, `docs/releases/`
 - **Phase 34 Report:** [phases/phase-34/PHASE_34_REPORT.md](phases/phase-34/PHASE_34_REPORT.md)
+- **Phase 35 Report:** [phases/phase-35/PHASE_35_REPORT.md](phases/phase-35/PHASE_35_REPORT.md) · Safe coverage JSON: [data/phase35_asset_coverage.json](data/phase35_asset_coverage.json)
