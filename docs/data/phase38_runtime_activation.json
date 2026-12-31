@@ -1,0 +1,106 @@
+{
+  "phase": 38,
+  "date": "2026-12-31",
+  "baseline_commit": "c35821a",
+  "android_main_modified": false,
+  "production_impact": "NONE_STAGING_ONLY",
+  "live_pck_baseline": {
+    "mobs_modelmap_ok": "154/154",
+    "npcs_modelmap_ok": "13/13",
+    "items_male_ok": "2472/2477 (5 missing custom/absent avatars)",
+    "items_female_ok": "2472/2477 (5 missing custom/absent avatars)",
+    "fx2_efp_live": "2086/2086 (2079/2079 0010..0013 parse OK)"
+  },
+  "activated_entities": {
+    "count": 23,
+    "keys": [
+      "mob_bluetiger",
+      "mob_ev_thief",
+      "mob_ev_thief_boss",
+      "mob_ghostmonkey",
+      "mob_mob_bot_summon",
+      "mob_notify",
+      "mob_tiger_clon",
+      "mount_c_dhorse1",
+      "mount_c_draco",
+      "mount_c_ostrich",
+      "mount_c_pegasus",
+      "mount_c_rudolph",
+      "mount_c_scarabaeus",
+      "mount_c_unicorn",
+      "mount_c_wildpig",
+      "npc_blackhawk",
+      "npc_bluehawk",
+      "npc_chinaetc_kisaeng6",
+      "npc_cj_chicken",
+      "npc_cj_goldfish01",
+      "npc_coldhawk",
+      "npc_firehawk",
+      "npc_hawk"
+    ]
+  },
+  "runtime_metrics": {
+    "mounted_pcks": "15/15",
+    "overlay_ok": true,
+    "modelmap_merged_count": 455,
+    "fx2_live_combat_spawned": 3,
+    "mem_base_mib": 86.81,
+    "mem_peak_mib": 146.71,
+    "mem_after_clear_mib": 145.82,
+    "node_delta_after_clear": 0,
+    "anim_transitions": {
+      "mob_bluetiger": {
+        "angle_iw": 0.147,
+        "angle_wa": 0.147,
+        "clips": [
+          "idle",
+          "walk",
+          "attack"
+        ],
+        "ok": true
+      },
+      "mob_ev_thief": {
+        "angle_iw": 0.14,
+        "angle_wa": 0.0,
+        "clips": [
+          "idle",
+          "walk",
+          "attack"
+        ],
+        "ok": true
+      },
+      "mob_ghostmonkey": {
+        "angle_iw": 0.0,
+        "angle_wa": 0.0,
+        "clips": [
+          "idle",
+          "walk",
+          "attack"
+        ],
+        "ok": true
+      }
+    },
+    "player_equip_check": {
+      "hero_chr_ok": true,
+      "hero_mount_ok": true,
+      "knight_mount_ok": true
+    }
+  },
+  "staging_pck": {
+    "name": "elsaidy_s6_p38_runtime_activation.pck",
+    "files": 25,
+    "raw_bytes": 9658848,
+    "raw_sha256": "1fa421b242b75d0044f1b7557920c0e1ca2a3d18a6051e4ca8c82fceeb012116",
+    "gz_bytes": 7865355,
+    "gz_sha256": "2d7889de4fe32ac14b76a0d0f44027da8deb68ddb85e51c52646934151ba1686",
+    "saved_pct": 18.57,
+    "roundtrip_ok": true
+  },
+  "visual_qa_opengl": {
+    "01_ingame_player_equip_mount.png": "PASS",
+    "02_ingame_new_mobs_anim.png": "PASS",
+    "03_ingame_new_npcs_pets.png": "PASS",
+    "04_ingame_fx2_combat.png": "PASS"
+  },
+  "samsung_a16_qa": "NOT_TESTED_USB_DISCONNECTED"
+}

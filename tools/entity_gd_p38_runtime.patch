@@ -1,0 +1,49 @@
+--- a/scripts/entity.gd
++++ b/scripts/entity.gd
+@@ -82,13 +82,45 @@
+ static func modelmap() -> Dictionary:
+ 	if MODELMAP.is_empty():
+ 		MODELMAP = JSON.parse_string(FileAccess.get_file_as_string("res://data/modelmap.json")).models
++		if FileAccess.file_exists("res://data/p38_modelmap_ext.json"):
++			var ext = JSON.parse_string(FileAccess.get_file_as_string("res://data/p38_modelmap_ext.json"))
++			if ext is Dictionary:
++				for k in ext:
++					if not MODELMAP.has(k):
++						MODELMAP[k] = ext[k]
+ 	return MODELMAP
++
++static func _p38_set_owner_rec(node: Node, root_owner: Node) -> void :
++	for c in node.get_children():
++		c.owner = root_owner
++		_p38_set_owner_rec(c, root_owner)
++
++static func _p38_load_raw_glb(p: String) -> PackedScene:
++	var buf: = FileAccess.get_file_as_bytes(p)
++	if buf.is_empty():
++		return null
++	var doc: = GLTFDocument.new()
++	var st: = GLTFState.new()
++	var base: = p.get_base_dir() + "/"
++	if doc.append_from_buffer(buf, base, st) != OK:
++		return null
++	var sc: = doc.generate_scene(st)
++	if sc == null:
++		return null
++	_p38_set_owner_rec(sc, sc)
++	var ps: = PackedScene.new()
++	var err: = ps.pack(sc)
++	sc.free()
++	return ps if err == OK else null
+ 
+ static func _scene(p: String) -> PackedScene:
+ 	_p21d_used[p] = Time.get_ticks_msec()
+ 	if not _cache.has(p):
+ 		var p_t0: = Time.get_ticks_usec()
+-		_cache[p] = load(p) if ResourceLoader.exists(p) else null
++		var ps: PackedScene = load(p) if ResourceLoader.exists(p) else null
++		if ps == null and p.to_lower().ends_with(".glb") and FileAccess.file_exists(p):
++			ps = _p38_load_raw_glb(p)
++		_cache[p] = ps
+ 		Bench.p_sync_load(p, Time.get_ticks_usec() - p_t0)
+ 	return _cache[p]
+ 
