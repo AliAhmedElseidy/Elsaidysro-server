@@ -1,0 +1,122 @@
+{
+  "phase": 36,
+  "date": "2026-12-31",
+  "baseline_commit": "f865d74",
+  "opensro_ref_commit": "621bf13",
+  "production_impact": "NONE_STAGING_ONLY",
+  "unique_referenced_textures": 7152,
+  "formats": {
+    "bsk": {
+      "done": true,
+      "total": 811,
+      "ok": 807,
+      "fail": 4,
+      "seconds": 2.8,
+      "top_errors": [
+        [
+          "ValueError: unsupported BSK magic",
+          4
+        ]
+      ],
+      "extra_counts": {
+        "world_recomputed": 583,
+        "exact_match": 224
+      }
+    },
+    "ban": {
+      "done": true,
+      "total": 3666,
+      "ok": 3663,
+      "fail": 3,
+      "seconds": 120.26,
+      "top_errors": [
+        [
+          "ValueError: unsupported BAN magic",
+          3
+        ]
+      ],
+      "extra_counts": {
+        "rem_zero": 3663
+      }
+    },
+    "cpd": {
+      "done": true,
+      "total": 70,
+      "ok": 70,
+      "fail": 0,
+      "seconds": 0.18,
+      "top_errors": [],
+      "extra_counts": {
+        "rem_zero": 70
+      }
+    },
+    "efp": {
+      "done": true,
+      "total": 2086,
+      "ok": 2079,
+      "fail": 7,
+      "seconds": 7.18,
+      "top_errors": [
+        [
+          "ValueError: unsupported EFP magic",
+          7
+        ]
+      ],
+      "extra_counts": {
+        "JMXVEFF 0011": 1812,
+        "JMXVEFF 0012": 147,
+        "JMXVEFF 0013": 119,
+        "JMXVEFF 0010": 1
+      }
+    },
+    "bms": {
+      "done": true,
+      "total": 17086,
+      "ok": 17072,
+      "fail": 14,
+      "seconds": 52.28,
+      "top_errors": [
+        [
+          "ValueError: BMS skin/face offset mismatch",
+          14
+        ]
+      ],
+      "extra_counts": {
+        "rigid": 8887,
+        "lightmap_uv1": 4062,
+        "skinned_with_bsk": 2540,
+        "skinned_no_bsk_link": 1578,
+        "legacy_0109": 5
+      }
+    }
+  },
+  "sample_godot_validation": {
+    "passed": 5,
+    "failed": 0
+  },
+  "batch_godot_validation": {
+    "passed": 24,
+    "failed": 0
+  },
+  "staging_pck": {
+    "name": "elsaidy_s6_p36_jmxv_3d.pck",
+    "files": 23703,
+    "raw_bytes": 613582320,
+    "raw_sha256": "0ef8dcff5f9e68340c473427641de95383ea58278cdb57e7e2c376d0b3aa3b6f",
+    "gz_bytes": 188777808,
+    "gz_sha256": "00e461e279473223e01aaee3ab30ac1c132d151f81870df1dd99dfa7a79d8248",
+    "saved_pct": 69.23,
+    "block_count": 586,
+    "block_size": 1048576,
+    "roundtrip_ok": true,
+    "godot_mount_smoke": "13/13 mounted, 12/12 probes, anim_glb_ok=true"
+  },
+  "remaining_blockers": [
+    "14 legacy skinned JMXVBMS 0109 meshes (skin/face offset mismatch)",
+    "4 BSK (3 empty 0 B + 1 legacy pre-JMX)",
+    "3 BAN (2 JMXVBAN 0101 + 1 legacy pre-JMX)",
+    "7 EFP (JMXVEFF 0000)",
+    "EFP particle shader/command runtime parity (metadata extracted only)",
+    "SM-A165F device QA NOT TESTED (USB disconnected)"
+  ]
+}
