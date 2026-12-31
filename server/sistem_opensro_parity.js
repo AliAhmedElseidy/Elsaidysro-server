@@ -675,6 +675,25 @@ export function kur(ctx) {
     arenaDisconnect: (ws) => arena.onDisconnect(ws),
     arenaReconnect: (ws) => arena.onReconnect(ws),
     hwanCarpan: (ws) => (ws?.char?.id && getHwan(ws.char.id).on ? 1.5 : 1.0),
+    hwanDurum: (ws) => {
+      if (!ws?.char?.id) return { on: false, until: 0, remainingMs: 0 };
+      const st = getHwan(ws.char.id);
+      const rem = st.on && st.until > 0 ? Math.max(0, st.until - nowFn()) : 0;
+      return { on: !!st.on, until: st.on ? st.until : 0, remainingMs: rem };
+    },
+    hwanBitir: (ws) => {
+      if (!ws?.char?.id) return false;
+      const st = getHwan(ws.char.id);
+      if (!st.on) return false;
+      st.on = false;
+      st.until = 0;
+      if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+      if (ws.isAuthed) {
+        emitHwan(ws, st, true);
+        try { sistemOrnegi?.('binek-pet')?.hizTazele?.(ws); } catch { /* modul yok */ }
+      }
+      return true;
+    },
     hwanEkle: (ws, pips = 1) => {
       if (!ws?.char?.id) return;
       const st = getHwan(ws.char.id);

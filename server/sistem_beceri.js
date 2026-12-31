@@ -3624,6 +3624,58 @@ export function kur(ctx) {
     },
 
     /**
+     * Phase 33 — vSRO 1.188 Return/Teleport buff classification:
+     * Only maintained Bard dances/party auras and stationary absorb walls
+     * break on return/teleport. Ordinary timed stat/imbue/hawk/item buffs survive.
+     */
+    donusIptalBufflari(ws, t = simdi()) {
+      const out = [];
+      const buf = ws?.bec?.buff;
+      if (!buf) return out;
+      for (const [gid, b] of buf.entries()) {
+        const p = b?.payload;
+        if (!p) continue;
+        if (!p.maintained && p.expiresAt > 0 && p.expiresAt <= t) continue;
+        const isDance = b.skill?.kind === 'dance' || !!p.maintained;
+        const isWall = b.havuzMax > 0 && b.havuz > 0;
+        if (!isDance && !isWall) continue;
+        out.push({
+          id: `buff:${gid}`,
+          groupId: String(gid),
+          kind: isWall ? 'wall' : 'aura',
+          name: String(b.skill?.name ?? b.skill?.label ?? gid),
+          remainingMs: p.maintained ? 0 : Math.max(0, (p.expiresAt ?? 0) - t),
+          reason: isWall ? 'Stationary shield breaks on teleport' : 'Maintained aura/dance ends on teleport',
+        });
+      }
+      return out;
+    },
+
+    donusBuffTemizle(ws, allowedIds = null) {
+      const s = ws?.bec;
+      if (!s?.buff?.size) return 0;
+      const allow = allowedIds ? new Set(allowedIds.map(String)) : null;
+      let silinen = 0;
+      let hizDegisti = false;
+      for (const [gid, b] of [...s.buff.entries()]) {
+        const p = b?.payload;
+        if (!p) continue;
+        const isDance = b.skill?.kind === 'dance' || !!p.maintained;
+        const isWall = b.havuzMax > 0 && b.havuz > 0;
+        if (!isDance && !isWall) continue;
+        if (allow && !allow.has(`buff:${gid}`) && !allow.has(String(gid))) continue;
+        s.buff.delete(gid);
+        silinen += 1;
+        if ((b.skill?.buff?.mods ?? b.skill?.dance?.mods)?.moveSpeedPct != null) hizDegisti = true;
+      }
+      if (silinen > 0) {
+        buffYayinla(ws);
+        modTazele(ws, hizDegisti);
+      }
+      return silinen;
+    },
+
+    /**
      * MADDE 20 - OTOMATIK SALDIRI ICIN IMBUE RIDERI.
      * gameloop.js #hasarUygula bu kancayla combat.event'e imbueDmg/imbueGroup
      * ekleyebilir (taslak raporda). Doner: {dmg, groupId} | null

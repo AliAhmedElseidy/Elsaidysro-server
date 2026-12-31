@@ -109,6 +109,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import sql from 'mssql';
 import { bacakDurdur } from './bacak.js';
@@ -268,6 +269,78 @@ export function kur(ctx) {
   const TP_HAZIR = TP_HAZIR_DEFTERI;
   /** ws -> { tur, biter, hedefZone, hedef, isaret?, destId, dest } */
   const AKTIF = new Map();
+  const PENDING_CONFIRM = new Map(); // ws -> { nonce, ids, kind, presetId, expMs }
+  const CONFIRM_TTL_MS = 30_000;
+
+  function donusBuffListesi(ws, now = Date.now()) {
+    const out = [];
+    const parity = ctx.sistemOrnegi?.('opensro_parity');
+    const hw = parity?.hwanDurum?.(ws);
+    if (hw?.on) {
+      out.push({
+        id: 'hwan',
+        kind: 'berserk',
+        name: 'Berserk / Hwan Mode',
+        remainingMs: Math.max(0, Number(hw.remainingMs ?? 0)),
+        reason: 'Berserk ends on return or teleport',
+      });
+    }
+    const bec = ctx.sistemOrnegi?.('beceri');
+    const list = bec?.donusIptalBufflari?.(ws, now);
+    if (Array.isArray(list)) {
+      for (const e of list) out.push(e);
+    }
+    return out;
+  }
+
+  function donusBuffTemizleHepsi(ws, allowedIds = null) {
+    let count = 0;
+    const allow = allowedIds ? new Set(allowedIds.map(String)) : null;
+    if (!allow || allow.has('hwan')) {
+      if (ctx.sistemOrnegi?.('opensro_parity')?.hwanBitir?.(ws)) count += 1;
+    }
+    const bec = ctx.sistemOrnegi?.('beceri');
+    if (bec?.donusBuffTemizle) {
+      count += bec.donusBuffTemizle(ws, allowedIds);
+    }
+    return count;
+  }
+
+  function checkReturnConfirm(ws, d, kind, presetId = null) {
+    const now = Date.now();
+    const current = donusBuffListesi(ws, now);
+    if (current.length === 0) {
+      PENDING_CONFIRM.delete(ws);
+      return { ok: true, cancelIds: null };
+    }
+    const nonce = typeof d?.confirmNonce === 'string' ? d.confirmNonce.trim() : '';
+    const pend = PENDING_CONFIRM.get(ws);
+    if (nonce && pend && pend.expMs >= now && pend.kind === kind && pend.presetId === presetId && pend.nonce === nonce) {
+      PENDING_CONFIRM.delete(ws); // one-shot: prevents replay/double-submit
+      const known = new Set(pend.ids);
+      const added = current.filter((e) => !known.has(e.id));
+      if (added.length === 0) {
+        return { ok: true, cancelIds: current.map((e) => e.id) };
+      }
+      // Buff set gained a new conflicting buff between check and confirm -> re-prompt!
+    }
+    const newNonce = crypto.randomBytes(12).toString('hex');
+    PENDING_CONFIRM.set(ws, {
+      nonce: newNonce,
+      ids: current.map((e) => e.id),
+      kind,
+      presetId,
+      expMs: now + CONFIRM_TTL_MS,
+    });
+    frame(ws, 'return.confirm', {
+      nonce: newNonce,
+      kind,
+      presetId: presetId ?? '',
+      effects: current,
+      expiresInMs: CONFIRM_TTL_MS,
+    });
+    return { ok: false, cancelIds: null };
+  }
   /** ws -> onceki `dead` degeri (olum isareti icin kenar yakalama) */
   const OLU_IZ = new WeakMap();
   /** Giris kurulumu yapilmis baglantilar (isaret yukleme + olu izi tohumu). */
@@ -559,10 +632,11 @@ export function kur(ctx) {
     return -1;
   }
 
-  function kanalBasla(ws, tur, sure, hedefZone, hedef, destId, dest, isaret, yaricap, reverseScroll = false) {
+  function kanalBasla(ws, tur, sure, hedefZone, hedef, destId, dest, isaret, yaricap, reverseScroll = false, cancelIds = null) {
     AKTIF.set(ws, {
       tur, biter: Date.now() + sure, hedefZone, hedef, destId, dest,
       isaret: isaret ?? null, yaricap: yaricap ?? 0, reverseScroll: !!reverseScroll,
+      cancelIds: Array.isArray(cancelIds) ? cancelIds : null,
     });
     frame(ws, 'return.begin', { durationMs: sure, kind: tur });
     frame(ws, 'fx.returnStart', { id: ws.entityId });
@@ -602,6 +676,10 @@ export function kur(ctx) {
     } else if (k.tur === 'teleport' && ws.char?.id != null) {
       tpBeklemeKur(ws.char.id);
     }
+
+    // Phase 33 — end ONLY vSRO-verified conflicting effects at teleport commit (never wipe all buffs)
+    PENDING_CONFIRM.delete(ws);
+    donusBuffTemizleHepsi(ws, k.cancelIds);
     /* NOT: beklemeyi ANINDA istemciye itecek bir s2c karesi YOK. Paketin
        194 s2c karesi tarandi; actionCooldowns yalnizca zone.init.self icinde
        geciyor ve istemci onu SADECE zY.seedFromServer ile tohumluyor
@@ -657,10 +735,10 @@ export function kur(ctx) {
   }
 
   // ------------------------------------------------------------ mesajlar
-  function donusBasla(ws) {
+  function donusBasla(ws, d = {}) {
     const ch = ws.char;
     if (!ch) return true;
-    if (ch.dead) { hata(ws, KOD.olu, ANAHTAR.olu); return true; }
+    if (ch.dead) { PENDING_CONFIRM.delete(ws); hata(ws, KOD.olu, ANAHTAR.olu); return true; }
     if (AKTIF.has(ws)) { hata(ws, KOD.mesgul, 'err.busy.returning'); return true; }
 
     const z = world?.worldData?.zones?.[ws.zoneId];
@@ -670,31 +748,19 @@ export function kur(ctx) {
       hata(ws, KOD.yok);
       return true;
     }
-    /* `respawnZone` bolge semasinda GERCEKTEN var (@8713499:
-         respawnPoint: CY, respawnZone: J().optional()
-       ) - bir bolgenin dogum noktasi BASKA bolgede olabilir. Bu dunyada
-       hicbir bolgede dolu degil (5/5 undefined), o yuzden pratikte hep
-       ws.zoneId'ye duser; yine de veriye uyuyoruz, gormezden gelmiyoruz. */
     const donusZone = (typeof z?.respawnZone === 'string' && world?.worldData?.zones?.[z.respawnZone])
       ? z.respawnZone : ws.zoneId;
     if (donusZone !== ws.zoneId && !capraziMumkun()) { hata(ws, KOD.yok); return true; }
-    /* SERIT 2 (2026-09-07 gece) - respawnPoint.y SONUC degil TOHUM.
-       gameloop.js #dirilt (MADDE 7) ve bolge.js (FARK #169) ile AYNI kural;
-       burasi ham y'yi geciriyordu. Olculdu (scratchpad gece/dunya-hareket
-       test_1): donwhang respawnPoint y=-12 iken zemin -16.01, hotan 37.5
-       iken 36.64. Istemci applyTeleport ham e.y'yi alir ve BOSTA DURURKEN
-       y'yi yeniden ORNEKLEMEZ (paket @18739683 `t.y=e.y??0,t.snap=!0`;
-       kare dongusu @19681360 `f=e.snap?e.y:...`; sampleY yalniz moveCircle/
-       clipSegment icinde) - yani "Return" sonrasi karakter Donwhang'da 4u
-       HAVADA duruyor, ilk adimda dusuyordu. Ayni noktaya respawn.request
-       tohumlu (-16.01) gidiyordu; iki yol artik ayni y'yi verir. Tohum
-       yoksa (jangan) davranis degismez: zoneGroundY tohumsuz arazi doner. */
+    const cf = checkReturnConfirm(ws, d, 'return', null);
+    if (!cf.ok) return true;
     kanalBasla(
       ws, 'return', DONUS_MS, donusZone,
       { x: sp.x, z: sp.z, y: zoneGroundY(donusZone, sp.x, sp.z, sp.y ?? undefined) },
       donusZone, bolgeAdi(donusZone),
       isaretYap(ws.zoneId, ch),          // "Return attigin yer" = CIKIS noktasi
       0,
+      false,
+      cf.cancelIds,
     );
     /* KISA DEVRE: sure <= 0 ise bir sonraki tiki (100ms) beklemeden AYNI
        pakette tamamla - tum kareler (return.begin/fx.returnStart/
@@ -709,6 +775,7 @@ export function kur(ctx) {
   }
 
   function donusIptal(ws) {
+    PENDING_CONFIRM.delete(ws);
     if (!AKTIF.has(ws)) return true;      // istemci cubugu kendi de temizliyor
     kanalBitir(ws, false);
     return true;
@@ -773,7 +840,9 @@ export function kur(ctx) {
        (23 harita noktasinin yalnizca 3'u Jangan icinde; capraz olanlari
        aninda isinlatmak ayni pencerede iki ayri davranis demekti.) */
     if (hedefZone !== ws.zoneId && !capraziMumkun()) { hata(ws, KOD.yok); return true; }
-    kanalBasla(ws, 'teleport', hasReverseScroll ? 2500 : TACTION_MS, hedefZone, pos, presetId, dest, null, yaricap, hasReverseScroll);
+    const cf = checkReturnConfirm(ws, d, 'teleport', presetId);
+    if (!cf.ok) return true;
+    kanalBasla(ws, 'teleport', hasReverseScroll ? 2500 : TACTION_MS, hedefZone, pos, presetId, dest, null, yaricap, hasReverseScroll, cf.cancelIds);
     return true;
   }
 
@@ -862,6 +931,7 @@ export function kur(ctx) {
           isaretYaz(ch.id, kayit);
           if (acik(ws)) isaretGonder(ws);
           if (AKTIF.has(ws)) kanalBitir(ws, false);   // olurken kanalize edilemez
+          PENDING_CONFIRM.delete(ws);
         }
         OLU_IZ.set(ws, simdiOlu);
       }
@@ -885,7 +955,7 @@ export function kur(ctx) {
     /** Ilgilenmedigimiz mesajda FALSE - yonlendirici digerlerini dener. */
     mesaj(ws, t, d) {
       switch (t) {
-        case 'return.start':      return donusBasla(ws);
+        case 'return.start':      return donusBasla(ws, d ?? {});
         case 'return.cancel':     return donusIptal(ws);
         case 'taction.teleport':  return tactionBasla(ws, d);
         case 'teleport.use':      return isinlayiciKullan(ws, d);
@@ -903,6 +973,8 @@ export function kur(ctx) {
       }
     },
 
+    donusBuffListesi,
+    donusBuffTemizleHepsi,
     /** server.js modulleriYukle(ch) - zone.init'ten ONCE (isaret + bekleme). */
     yukle,
     /** selfPayload'a yayilir: actionCooldowns (varsa). */
@@ -911,6 +983,7 @@ export function kur(ctx) {
     /** Baglanti kapaninca cagrilabilir (zorunlu degil; tik zaten temizler). */
     ayril(ws) {
       AKTIF.delete(ws);
+      PENDING_CONFIRM.delete(ws);
       /* Isaretler DB'de duruyorsa RAM kopyasini birak - uzun omurlu sunucuda
          ISARET haritasi aksi halde hic kuculmez. web yoksa TEK kopya budur,
          o zaman saklamaya devam ederiz.

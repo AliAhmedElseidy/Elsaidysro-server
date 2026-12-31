@@ -72,3 +72,15 @@
 | Atomic publish + live HTTPS verification | **PASS** | `https://hag.elsaidy.org/downloads/JOBSRO_ELSAIDY_TEST_v10.apk` & `latest.apk?v=10` full SHA-256 match; `v9` preserved as `Previous` (`37494f04...`); Nginx `latest.apk` fixed to `Cache-Control: no-store` |
 | GitHub Actions cloud auto-publish run | **NOT RUN** | Requires owner-configured GitHub Secrets (`ANDROID_KEYSTORE_*`, `DEPLOY_*`) |
 | Physical `SM-A165F` (`RK8Y10222SL`) `APK v10` install & test | **NOT TESTED** | USB disconnected (`adb devices -l` empty) |
+
+## Phase 33 — Login Roc Lifecycle, Char Preview & Return Buff Validation (2026-12-31 UTC)
+| Test | Status | Evidence |
+| --- | --- | --- |
+| Godot `4.7.2` headless `--import` | **PASS** | Exit `0`, zero import errors |
+| Godot `4.7.2` headless lifecycle + `return_confirm.gd` (`p33_godot_lifecycle_test.gd`) | **PASS** | **`P33_GODOT_LIFECYCLE_AND_RETURN_CONFIRM_PASS (3/3)`** (`return_confirm.gd` names/remainingMs/expiry/timer stop, `Login -> Select -> Preview (+plus & Devil Spirit) -> Create -> Return to Select -> Leave`, `cam=null` safe, `ui_root.WINDOWS` registry, 9/9 scripts parsed; note: headless test exited with `orphans=7.0` from test harness/autoloads) |
+| Return Buff WS validation (`test_return_buff_validation.mjs`) | **PASS** | **`ALL_12_RETURN_BUFF_SERVER_WS_TESTS_PASS (12/12)`** (no popup on clean/ordinary/imbue/hawk buffs, Hwan/Dance/Wall confirm, cancel leaves buff & scroll intact, spoofed nonce/effects rejected, new mid-dialog buff re-prompts, confirm cancels only conflicting effects once, replay rejected, natural expiry completes cleanly, disconnect clears nonce) |
+| Full regression (`tools/run_jobsro_validation.py`) | **PASS** | **`ALL_AUTOMATED_PASS`** (`17/17` suites incl. `PvP Cape 15/15`, `PK/Karma 16/16`, `Return Buff 12/12`, `Duel/Arena/Job`, `11/11` PCKs, `5/5` HTTPS `200`, `WS 101 PROTO=10`, Godot `11/11` headless, `24.08s`) |
+| `JOBSRO_ELSAIDY_TEST_v11.apk` build, sign & live publish | **PASS** | `35,671,881 B` (`34.02 MB`), `0.11.0+11`, `org.elsaidy.sro.jobsro.test`, `arm64-v8a`, `738` ZIP entries, cert matches `v9/v10` (`4950f922...`), SHA-256 `364bc3609ecf63acf6ebdeb7b960551e85fe51c73fe2a8c4e142adf36f783b89`, published BEFORE server deploy; `v10` preserved as `Previous` |
+| Production server deploy (`sistem_beceri.js`, `sistem_donus-isinlanma.js`, `sistem_opensro_parity.js`) | **PASS** | `PID 1259934` `online`, `error_log=0 B`, local & external health `200 OK`, rollback `/opt/JOBSRO_STAGING/backups/phase33_return_buff_20261231_100801/rollback.sh` |
+| Physical `SM-A165F` (`RK8Y10222SL`) `APK v11` test | **NOT TESTED** | USB disconnected (`adb devices -l` empty) |
+| GitHub Actions cloud auto-publish run | **NOT RUN** | Published via VPS `/opt/jobsro-release/publish_apk.py`; GitHub Secrets require owner configuration |
