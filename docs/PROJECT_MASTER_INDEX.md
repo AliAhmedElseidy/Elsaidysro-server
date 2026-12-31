@@ -1,49 +1,61 @@
-# JOBSRO — Project Master Index (Single Source of Truth)
+# JOBSRO — Project Master Index
 
-> **Last Verified:** 2026-12-31 · **Repos:** Server `3a78227` · Android `6090600` · Releases `7939571` · **OpenSRO Ref:** `621bf13` (AGPL-3.0-or-later, read-only) · **Client:** APK v11 (0.11.0, versionCode=11, org.elsaidy.sro.jobsro.test, PROTO=10)
+> **Documentation snapshot:** 2026-12-31 · **Server baseline:** `3bffaef` (Phase 39) · **Android:** `6090600` · **Releases:** `7939571` · **Client:** APK v11 (`0.11.0+11`, `PROTO=10`) · **OpenSRO:** `621bf13` (AGPL-3.0-or-later, read-only).
 
+This is the central index for the JOBSRO project. Phase reports are historical evidence; living documents below describe the current known state. A staging test is never described as a production deployment or physical-device test.
 
-This index organizes the central JOBSRO documentation hosted in `AliAhmedElseidy/Elsaidysro-server/docs/`. It links all three repositories, preserves every historical phase record, and provides evidence-based statuses (`Implemented` / `Partial` / `Missing` / `Unknown`).
+## Current Project Decision
+
+**Asset pipeline: COMPLETE for the gameplay-required vSRO 1.188 baseline; staging-only activation is verified.** Freeze broad PK2 conversion work and move the main engineering focus to gameplay systems. Remaining source gaps, special zones, device QA, and staging promotion are tracked separately and do not block starting gameplay programming.
+
+**Production remains unchanged by Phases 35–39:** 11 CDN PCKs, APK v11, `PROTO=10`, PM2 service, and OpenSRO reference remain as previously reported. Phase 35–39 additive PCKs and the Phase 38 client patch are staging artifacts; they are not automatically included in the production APK/CDN.
 
 ## Repositories & Responsibilities
-| Repository | Responsibility | Branch / Verified Commit |
-| --- | --- | --- |
-| `AliAhmedElseidy/Elsaidysro-server` | Node.js `v20.20.2` (`PROTO=10`) server, SQL schemas, validation suites, atomic APK publisher, **central documentation** | `main` · `3a78227` |
-| `AliAhmedElseidy/Elsaidysro-android` | Godot `4.7.2` ARM64 client source, UI, shaders, `export_presets.cfg`, GitHub Actions build/publish workflow | `main` · `6090600` |
-| `AliAhmedElseidy/Elsaidysro-releases` | Release metadata, checksums, release notes, CI/CD guide (`APK_AUTO_PUBLISH_GUIDE.md`), live `website-releases.json` | `main` · `7939571` |
-| `opensro-dev/opensro` *(read-only reference)* | Architectural & behavioral v1.150 reference (`AGPL-3.0-or-later` — **zero AGPL code copied**) | `main` · `621bf13` |
 
-## Live Production Entry Points
-- **Download Portal:** https://hag.elsaidy.org/download (`v11` Latest, `v10..v5` Previous)
-- **Live Releases JSON:** https://hag.elsaidy.org/downloads/releases.json
-- **Live CDN PCK Manifest:** https://hag.elsaidy.org/godot/production/manifest.json (`11` immutable `e.gz` packs)
-- **API Health:** https://hag.elsaidy.org/api/v1/public/health · **WebSocket:** `wss://hag.elsaidy.org/ws` (`PROTO=10`)
+| Repository | Responsibility | Known branch / baseline |
+|---|---|---|
+| `AliAhmedElseidy/Elsaidysro-server` | Node.js server, SQL schemas, validation suites, release tooling, central documentation | `main` · Phase 39 baseline `3bffaef` |
+| `AliAhmedElseidy/Elsaidysro-android` | Godot 4.7.2 ARM64 client, UI, shaders, Android export | `main` · `6090600` (reported baseline; Phase 38 patch isolated) |
+| `AliAhmedElseidy/Elsaidysro-releases` | Release metadata, checksums, release notes, CI/CD guide | `main` · `7939571` (reported baseline) |
+| `opensro-dev/opensro` | Read-only v1.150 behavior/architecture reference | `621bf13` · AGPL-3.0-or-later; no AGPL code copied |
 
-## Master Documentation Suite (13 Core Documents)
-1. [PROJECT_MASTER_INDEX.md](PROJECT_MASTER_INDEX.md) — This index & repo map
-2. [PROJECT_STATUS.md](PROJECT_STATUS.md) — Current live production & CI/CD snapshot
-3. [MASTER_FEATURE_MATRIX.md](MASTER_FEATURE_MATRIX.md) — Weighted 50-system completion matrix
-4. [PLAYER_JOURNEY.md](PLAYER_JOURNEY.md) — End-to-end screen/action/DB persistence audit
-5. [OPEN_SRO_PARITY.md](OPEN_SRO_PARITY.md) — Deep OpenSRO v1.150 vs vSRO 1.188 vs JOBSRO matrix
-6. [V138_ASSET_CATALOG.md](V138_ASSET_CATALOG.md) — Complete 5-PK2 (`86,657` entries, `3.67 GiB`) catalog *(naming follows Phase 34 brief; target is **vSRO 1.188**)*
-7. [PK2_CONVERSION_MATRIX.md](PK2_CONVERSION_MATRIX.md) — Format conversion pipeline, live 11 PCKs & visual integration plan
-8. [DATABASE_ARCHITECTURE.md](DATABASE_ARCHITECTURE.md) — SQL Server 2022 schema, persistence & **`SRO_VT_LOG` verdict**
-9. [PROTOCOL_API_MATRIX.md](PROTOCOL_API_MATRIX.md) — `PROTO=10` WS frames & REST API catalog
-10. [TESTING_AND_QA.md](TESTING_AND_QA.md) — Automated suites (`17/17`) + device QA status (`SM-A165F`)
-11. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — Open `P0–P3` issues, `UNKNOWN` rules & closed history
-12. [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — Dependency-aware `P0 → P3` execution plan
-13. [CHANGELOG.md](CHANGELOG.md) — Consolidated phase/release history (`Phase 1 → Phase 34`)
+## Production Baseline (reported; not redeployed in this documentation update)
 
-## Machine-Readable Manifests & Historical Archives
-- Safe asset manifest (no binaries/secrets): [data/v138_asset_manifest.json](data/v138_asset_manifest.json)
-- Preserved historical reports: `docs/reports/`, [PHASE_HISTORY.md](PHASE_HISTORY.md), [MASTER_TEST_RESULTS.md](MASTER_TEST_RESULTS.md), [DATABASE_MAP.md](DATABASE_MAP.md), [PROTOCOL_MAP.md](PROTOCOL_MAP.md), [OPEN-SRO_COMPARISON.md](OPEN-SRO_COMPARISON.md), [OPEN_SRO_GAP_MATRIX.md](OPEN_SRO_GAP_MATRIX.md), [FULL_APK_FEATURE_AUDIT.md](FULL_APK_FEATURE_AUDIT.md), [LOGIN_ROC_CHARACTER_SELECT.md](LOGIN_ROC_CHARACTER_SELECT.md), [RETURN_BUFF_VALIDATION.md](RETURN_BUFF_VALIDATION.md).
+- Client: APK v11, package `org.elsaidy.sro.jobsro.test`, `PROTO=10`.
+- Server: Node.js 20.20.2, WebSocket `/ws`, REST `/api/v1/*`, PM2 `sro-mobile`.
+- SQL Server: `SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`; `SRO_VT_LOG` is not required by the current JOBSRO runtime audit.
+- CDN: 11 live immutable PCK packs and manifest; Phase 35–39 PCKs remain staging-only.
+- Domains: `https://hag.elsaidy.org`, `wss://hag.elsaidy.org/ws`.
+- OpenSRO deployment and database are out of scope and must remain untouched.
 
-## Governance & Phase Reports
-- **Permanent Documentation Policy:** [DOCUMENTATION_POLICY.md](DOCUMENTATION_POLICY.md)
-- **Standardized Report Folders:** `docs/phases/phase-XX/`, `docs/audits/`, `docs/testing/`, `docs/releases/`
-- **Phase 34 Report:** [phases/phase-34/PHASE_34_REPORT.md](phases/phase-34/PHASE_34_REPORT.md)
-- **Phase 35 Report:** [phases/phase-35/PHASE_35_REPORT.md](phases/phase-35/PHASE_35_REPORT.md) · Safe coverage JSON: [data/phase35_asset_coverage.json](data/phase35_asset_coverage.json)
-- **Phase 36 Report:** [phases/phase-36/PHASE_36_REPORT.md](phases/phase-36/PHASE_36_REPORT.md) · Safe coverage JSON: [data/phase36_jmxv_coverage.json](data/phase36_jmxv_coverage.json)
-- **Phase 37 Report:** [phases/phase-37/PHASE_37_REPORT.md](phases/phase-37/PHASE_37_REPORT.md) · Safe summary JSON: [data/phase37_integration_summary.json](data/phase37_integration_summary.json)
-- **Phase 38 Report:** [phases/phase-38/PHASE_38_REPORT.md](phases/phase-38/PHASE_38_REPORT.md) · Safe summary JSON: [data/phase38_runtime_activation.json](data/phase38_runtime_activation.json)
-- **Phase 39 Report:** [phases/phase-39/PHASE_39_REPORT.md](phases/phase-39/PHASE_39_REPORT.md) · Coverage matrix JSON: [data/phase39_coverage_matrix.json](data/phase39_coverage_matrix.json) — **Decision: A (ASSET PIPELINE COMPLETE)**
+## Master Documentation
+
+1. [PROJECT_MASTER_INDEX.md](PROJECT_MASTER_INDEX.md) — repository map and current decision.
+2. [PROJECT_STATUS.md](PROJECT_STATUS.md) — production/staging distinction and current status.
+3. [MASTER_FEATURE_MATRIX.md](MASTER_FEATURE_MATRIX.md) — 50-system functional matrix.
+4. [PLAYER_JOURNEY.md](PLAYER_JOURNEY.md) — player-facing flow and blockers.
+5. [OPEN_SRO_PARITY.md](OPEN_SRO_PARITY.md) — clean-room behavior comparison.
+6. [V138_ASSET_CATALOG.md](V138_ASSET_CATALOG.md) — source PK2 inventory (target vSRO 1.188).
+7. [PK2_CONVERSION_MATRIX.md](PK2_CONVERSION_MATRIX.md) — conversion, dependency, runtime, and staging status.
+8. [DATABASE_ARCHITECTURE.md](DATABASE_ARCHITECTURE.md) — SQL persistence and `SRO_VT_LOG` verdict.
+9. [PROTOCOL_API_MATRIX.md](PROTOCOL_API_MATRIX.md) — `PROTO=10` WS/REST contracts.
+10. [TESTING_AND_QA.md](TESTING_AND_QA.md) — automated, staging-render, and device QA.
+11. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — current blockers and non-blocking gaps.
+12. [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — gameplay-first execution order.
+13. [CHANGELOG.md](CHANGELOG.md) — phase history.
+
+## Phase Reports & Evidence
+
+- [Phase 34 — master audit](phases/phase-34/PHASE_34_REPORT.md)
+- [Phase 35 — PK2 conversion pipeline](phases/phase-35/PHASE_35_REPORT.md) · [coverage JSON](data/phase35_asset_coverage.json)
+- [Phase 36 — JMXV 3D conversion](phases/phase-36/PHASE_36_REPORT.md) · [coverage JSON](data/phase36_jmxv_coverage.json)
+- [Phase 37 — asset integration and visual QA](phases/phase-37/PHASE_37_REPORT.md) · [summary JSON](data/phase37_integration_summary.json)
+- [Phase 38 — runtime asset activation](phases/phase-38/PHASE_38_REPORT.md) · [summary JSON](data/phase38_runtime_activation.json)
+- [Phase 39 — final asset coverage and runtime QA](phases/phase-39/PHASE_39_REPORT.md) · [coverage matrix](data/phase39_coverage_matrix.json)
+- [Phase 40 — gameplay kickoff plan](phases/phase-40/PHASE_40_PLAN.md)
+
+## Governance
+
+- [Permanent Documentation Policy](DOCUMENTATION_POLICY.md): every completed task/phase must have a report, update the index and relevant living docs, and be pushed before being called published.
+- Preserve historical reports; do not upload secrets, player data, signing keys, or proprietary Joymax assets.
+- Do not infer that staging PCKs are live. Do not claim physical device validation unless ADB/device evidence exists.

@@ -1,30 +1,58 @@
-# JOBSRO — Testing & QA Summary
+# JOBSRO — Testing & QA Status
 
-> **Last Verified:** 2026-12-31 · **Repos:** Server `3a78227` · Android `6090600` · Releases `7939571` · **OpenSRO Ref:** `621bf13` (AGPL-3.0-or-later, read-only) · **Client:** APK v11 (0.11.0, versionCode=11, org.elsaidy.sro.jobsro.test, PROTO=10)
+> **Updated:** 2026-12-31 · **Client baseline:** APK v11 / `PROTO=10` · **Last reported comprehensive server suite:** Phase 33.
 
+## 1. Automated Server / Protocol Validation
 
-**Strict Policy:** Automated server/headless test pass does **NOT** prove real Android device UI behavior. Device tests are explicitly marked **`NOT TESTED`** whenever USB is disconnected.
+The last reported full `tools/run_jobsro_validation.py` result was **17/17 automated groups PASS** in Phase 33. Phase 39 did not rerun the complete gameplay suite; do not present 17/17 as a fresh Phase 39 execution.
 
-## 1. Automated Validation Suite (`tools/run_jobsro_validation.py` — **`17/17 PASS`** in `24.08s`)
-| Category | Suite | Status | Key Evidence |
-| --- | --- | --- | --- |
-| Security / Auth | `test_auth_security.mjs` | **PASS** | `15/15` |
-| Client Endpoints | `test_client_endpoints.mjs` | **PASS** | Phase 10 contracts |
-| Guard Phase B | `test_elsaidy_guard_phase_b.mjs` | **PASS** | `0.47 us/call`, `0600` perms, redaction |
-| Parity & Market | `test_opensro_parity.mjs` | **PASS** | Atomic escrow & parity |
-| PvP Parity & 2P | `test_pvp_parity.mjs`, `test_pvp_real_2p.mjs` | **PASS** | Real `sword_smash_a_1`, no OOR MP burn |
-| PvP Cape (P30) | `test_pvp_cape_complete.mjs` | **PASS** | **`15/15`** 2P WS scenarios |
-| PK & Karma (P31) | `test_pk_karma_complete.mjs` | **PASS** | **`16/16`** 2P WS + live `WebCharPK` SQL round-trip |
-| Return Buff (P33) | `test_return_buff_validation.mjs` | **PASS** | **`12/12`** WS nonce/expiry/cancel/replay scenarios |
-| Hwan / Arenas | `test_hwan_gameplay.mjs`, `test_arena_engines.mjs`, `test_arena_ws_contract.mjs` | **PASS** | `1.5×` Hwan + 3 arenas + 2P UTC WS E2E |
-| Borsa / Job / P0 | `test_borsa_no_mock.mjs`, `test_job_and_p0_security.mjs` | **PASS** | Mock blocked + Job 2P lifecycle |
-| Load / Stress | `test_load_stress.mjs` | **PASS** | `25` WS clients, `375` reqs, `0` errors (`p95=21.55ms`) |
-| DB Compatibility | `test_p16_compat.mjs`, `test_p16_db_tx.mjs` | **PASS** | `15/15` + SQL tx |
-| Live CDN & WS | `11/11` PCKs, `5/5` HTTPS `200`, `WS 101 PROTO=10` | **PASS** | All hashes & endpoints healthy |
-| Godot Headless | 11-pack smoke + `p32_gd_test.gd` (`7/7`) + `p33_godot_lifecycle_test.gd` (`3/3`) | **PASS** | `mounted=11/11 probes=10/10 arrays=true` |
+| Test area | Last reported result | Evidence |
+|---|---|---|
+| Auth / security | PASS | 15/15 security scenarios |
+| PvP Cape | PASS | 15/15 two-player WS scenarios |
+| PK / Karma | PASS | 16/16 WS + SQL round-trip |
+| Return Buff | PASS | 12/12 validation scenarios |
+| Hwan / Arena / CTF | PASS | Existing gameplay and WS contract tests |
+| Job / P0 guards | PASS | Job lifecycle and mock-deposit hard block |
+| Load / stress | PASS | 25 WS clients, 375 requests, 0 errors |
+| DB compatibility | PASS | 15/15 compatibility + SQL transaction tests |
+| CDN / WebSocket | PASS (at last run) | 11 PCK baseline, HTTPS 200/206, WS 101 / PROTO10 |
+| Godot lifecycle | PASS | 11-pack smoke and Phase 33 lifecycle 3/3 |
 
-## 2. Physical Device QA (`Samsung SM-A165F` / `RK8Y10222SL`)
-- **`APK v9` (Phase 28):** **PASS** (Android 17, Vulkan `Mali-G57 MC2`, `10/10` packs `1,491 ms`, `31–34 FPS`, `1.70 GB` PSS, `0` crashes, `error_log=0 B`).
-- **`APK v10` (Phase 32 PK/Karma UI & `PK_PURPLE`):** **`NOT TESTED`** (USB disconnected).
-- **`APK v11` (Phase 33 `login_roc` continuity, `+plus`/Devil preview, `return_confirm.gd`):** **`NOT TESTED`** (USB disconnected).
-- **GitHub Actions Cloud Auto-Publish:** **`NOT RUN`** (awaiting owner Secrets; VPS `/opt/jobsro-release/publish_apk.py` verified `7/7` staging + live `v10`/`v11`).
+## 2. Asset Staging QA — Phases 35–39
+
+| Phase | Evidence | Result |
+|---|---|---|
+| 35 | DDJ, audio conversion and PCK smoke | 32,663 textures, 45 music, 2,159 WAV; 12/12 mount |
+| 36 | JMXV conversion, diverse GLB validation | 24/24 representative GLBs; 13/13 mount |
+| 37 | OpenGL 4.5 rendered scenes + FX2 | 8 screenshots inspected; 14/14 mount |
+| 38 | Actual EntityScript / CharacterScript / equipment / mount / animation / FX2 paths | 4 screenshots inspected; 15/15 mount; nodes_delta=0 |
+| 39 | Male/female armor, entities, FX2, combined staging packs | 3 screenshots inspected; 16/16 mount; 826 modelmap keys; nodes_delta=0 |
+
+All asset phases above are **staging**. They are not proof of a production deployment or physical Android acceptance.
+
+## 3. Physical Device QA — Samsung SM-A165F
+
+- **Phase 28 / APK v9:** PASS baseline (Android 17, Mali-G57 MC2, 10/10 then-live packs, 31–34 FPS, approximately 1.70 GB PSS, no crash/ANR reported).
+- **APK v10:** NOT TESTED.
+- **APK v11:** NOT TESTED.
+- **Phase 35–39 additions:** NOT TESTED.
+- **Latest device state in Phase 39:** USB disconnected; `adb devices -l` empty.
+
+No new FPS, memory, thermal, crash, or rendering claims are made for the Phase 35–39 assets on the physical phone.
+
+## 4. Release / CI
+
+- APK v11 was previously reported published with matching signing certificate to v9/v10.
+- GitHub Actions cloud auto-publish was previously NOT RUN because owner secrets were not configured; direct publisher was used.
+- No APK v12 or production PCK promotion occurred in Phases 35–39.
+
+## 5. Required QA for Phase 40
+
+- Unit tests for every server state transition and validation rule.
+- SQL transaction tests for purchase, cargo ownership, delivery and reward settlement.
+- Replay/idempotency, race, invalid ownership, insufficient gold, disconnect/reconnect, death and zone-change cases.
+- Two-player tests covering Trader/Hunter/Thief interactions.
+- Client UI contract tests and Godot parse/headless checks.
+- Staging only, with rollback artifact and report.
+- Physical device acceptance after Samsung A16 reconnects; do not block server-side development on disconnected USB.

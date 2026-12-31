@@ -1,89 +1,79 @@
 # JOBSRO — Master Feature Matrix (vSRO 1.188 vs OpenSRO v1.150)
 
-**Date:** 2026-12-30  
-**Production Baseline:** Node.js `v20.20.2` (`PID 213345`, `PROTO=10`), `APK v9` (`v0.9.0+9`, `37494f04...`), `10` live `e.gz` PCKs (`manifest.json` `5a2a6e7f...`), SQL Server 2022 (`SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`).  
-**Reference:** `opensro-dev/opensro` (`621bf13`, `AGPL-3.0-or-later`, clean-room read-only).
+> **Updated:** 2026-12-31 · **Server docs baseline:** `3bffaef` · **Client:** APK v11 / `PROTO=10` · **OpenSRO:** `621bf13` read-only.
 
-> **Scoring rule:** `COMPLETE = 1.0` (implemented + verified by automated/live test), `PARTIAL = 0.5` (core exists, sub-features missing or awaiting physical device / external SMTP/gateway), `MISSING = 0.0`. Counted strictly across **50 audited systems** (NOT file counts).
+Scoring meanings: COMPLETE = implementation and evidence exist for the stated scope; PARTIAL = core exists but important subfeatures, device QA, external integration, or exact vSRO parity remain; MISSING = no implementation. Asset pipeline completion does not imply every gameplay system is complete.
 
-## Domain A — Client / Android (`13` systems)
+## A — Client / Android
 
-| # | System | JOBSRO Status | OpenSRO v1.150 | Score | Evidence / Notes |
-| --- | --- | --- | --- | --- | --- |
-| A1 | Login / Registration / Char Select | `PARTIAL` | Complete (WebGPU) | `0.5` | Security-question recovery works; `/captcha`, `/forgot/email`, `/password/request` return honest `503` (no SMTP). |
-| A2 | HUD / Windows / Menus / Settings | `COMPLETE` | Complete | `1.0` | `219` GDScripts, `2` `.tscn` scenes in `Elsaidysro-android`; `APK v9` live. |
-| A3 | Touch / Camera / Movement / Targeting | `PARTIAL` | Browser controls | `0.5` | `72` touch/mobile GDScripts complete; physical `SM-A165F` test `NOT TESTED`. |
-| A4 | NPC Interaction / Dialogues / Teleporters | `COMPLETE` | Complete | `1.0` | `33` NPC shops, `35` teleporters, `81` quests. |
-| A5 | Inventory / Equipment / Storage / Tooltips | `COMPLETE` | Complete | `1.0` | `sistem_envanter.js`, `sistem_banka-depo.js`, bag/storage expand; `carrierExpand` pass-through verified. |
-| A6 | Skills / Mastery / Buffs / Effects | `COMPLETE` | Complete | `1.0` | `3,256` skills, `13` masteries, `437` FX groups (`sistem_beceri.js`, `sistem_stat-ustalik.js`). |
-| A7 | Character / Monster / NPC Animations | `PARTIAL` | Complete | `0.5` | Core rigged models work; external `.ban` conversion backlog remains. |
-| A8 | Audio / Music / SFX | `PARTIAL` | Complete | `0.5` | `38/45` `Music.pk2` tracks integrated; `22` WAV headers repaired earlier. |
-| A9 | Map / Minimap / Terrain / Environment | `PARTIAL` | Complete | `0.5` | `5` main provinces + `3` arenas live; `12` metadata-only special zones deferred. |
-| A10 | Events / Arena / CTF / Survival UI | `COMPLETE` | Complete | `1.0` | UTC scheduler + `event.list`/`queue`/`match`/`zone.init` fixed LIVE (`ctf_arena`, `sook_ctf`, `survival_colosseum`). |
-| A11 | Magic Pop / Item Mall / Rewards | `MISSING` (Pop) / Mall OK -> `PARTIAL` | Complete | `0.5` | Item Mall (`40` items) & `WebCharChest` live; **Magic Pop `0` files** in APK v9. |
-| A12 | Localization (Arabic & English UI) | `MISSING` | EN core | `0.0` | **`0` Arabic strings** in `Elsaidysro-android`; requires APK rebuild + translation pack. |
-| A13 | Loading / Streaming / Crash Recovery | `COMPLETE` | Complete | `1.0` | `content6.gd` + `10` `e.gz` packs (`Range 206` + SHA-256) + `/api/v1/client/crash`. |
+| System | Status | Evidence / Remaining |
+|---|---|---|
+| Login / registration / character select | PARTIAL | Login Roc, select/create/return lifecycle integrated; SMTP recovery/captcha external integration pending; APK v11 device QA not tested. |
+| HUD / windows / menus / settings | PARTIAL | Core UI exists; remaining clipping, localization and device acceptance. |
+| Touch / camera / movement / targeting | PARTIAL | Phase 28 v9 baseline passed; v11 and new staging assets not device-tested. |
+| NPC interaction / dialogues / teleporters | PARTIAL | Existing NPC/shop/teleporter paths; additional NPC coverage staged, physical acceptance pending. |
+| Inventory / equipment / storage | PARTIAL | Existing inventory and SQL persistence; Phase 39 male/female equipment visual QA passed in staging; Alchemy/durability gaps remain. |
+| Skills / mastery / buffs / effects | PARTIAL | Server skill definitions and FX2 runtime available; full skill-by-skill parity and device QA remain. |
+| Character / monster / NPC animations | PARTIAL | Runtime activation and representative idle/walk/attack visual tests pass; full clip-by-clip device QA not claimed. |
+| Audio / music / SFX | PARTIAL | Phase 35 converted 45 music + 2,159 WAV in staging; physical-device audio acceptance pending. |
+| Map / terrain / environment | PARTIAL | Existing live zones and login Roc; special-zone work and full current terrain QA remain. |
+| Arena / CTF / Survival UI | PARTIAL | Server scheduler/contracts automated; real multi-device match acceptance pending. |
+| Magic Pop / Item Mall / rewards | PARTIAL | Mall path exists; Magic Pop remains missing. |
+| Arabic / English localization | PARTIAL | Some EN/AR windows exist; full-game Arabic RTL and remaining Turkish strings pending. |
+| Loading / streaming / recovery | PARTIAL | 11 live production PCK baseline; 16/16 combined staging PCK mount QA; APK v11 device acceptance pending. |
 
-## Domain B — Gameplay (`15` systems)
+## B — Gameplay
 
-| # | System | JOBSRO Status | OpenSRO v1.150 | Score | Evidence / Notes |
-| --- | --- | --- | --- | --- | --- |
-| B1 | Normal / Auto Attack & Targeting | `COMPLETE` | Complete | `1.0` | `gameloop.js` + `combat.js`. |
-| B2 | Physical & Magical Damage | `COMPLETE` | Complete | `1.0` | `combat.js` formulas verified. |
-| B3 | Skills / Cooldowns / Ranges / Buffs / Debuffs | `COMPLETE` | Complete | `1.0` | `sistem_beceri.js` + `sistem_pvp.js` fail-closed anti-exploit fix LIVE. |
-| B4 | HP / MP / Death / Revive | `COMPLETE` | Complete | `1.0` | `sistem_yerinde-dirilis.js` + `sistem_dirilis-unique.js`. |
-| B5 | Movement Speed / Hwan / Berserk | `COMPLETE` | Complete | `1.0` | `1.5×` speed + auto/skill damage + `hizTazele` LIVE (`test_hwan_gameplay.mjs`). |
-| B6 | Monsters / AI / Aggro / Respawn / Drops | `COMPLETE` | Complete | `1.0` | `gameloop.js` + `6` live Uniques (`tigerwoman`, `uruchi`, `isyutaru`, `bonelord`, `kerberos`, `ivy`). |
-| B7 | NPC Dialogues & Quests | `COMPLETE` | Complete | `1.0` | `sistem_gorev.js` (`81` quests, `_CharQuest` SQL). |
-| B8 | Leveling / EXP / SP | `COMPLETE` | Complete | `1.0` | `sistem_stat-ustalik.js` + SQL persistence. |
-| B9 | Items / Equipment / Plus / Blue / Durability | `PARTIAL` | Complete | `0.5` | Plus/blue/astral in `sistem_gelistirme.js`; `steady`, `immortal`, durability wear incomplete. |
-| B10 | Pets / Grab / Attack / Mounts | `COMPLETE` | Complete | `1.0` | `sistem_binek-pet.js` (`3` mounts, `4` pets, `2` growth pets). |
-| B11 | Party / Guild / Union | `PARTIAL` | Complete | `0.5` | `sistem_parti.js` + `sistem_lonca.js` live; Union/Alliance/Guild War/Tax/Guild Boss room pending. |
-| B12 | PvP / PK / Murderer / Karma | `PARTIAL` | Complete | `0.5` | **Phase 30 Cape PvP + Phase 31 Open-World PK & Karma Server LIVE** (`pk_store.js` `WebCharPK`, `pvp.pk.*`, murderer status/restrictions, UTC daily reset, self-defense, relief, `16/16` WS+DB pass); **Phase 32 `APK v10` (`0.10.0`, `versionCode=10`) adds PK/Karma tabbed UI, EN/AR, `pvp.pk.*` sync, & `PK_PURPLE` `#FF58FE` wiring (`LIVE` on website; physical `SM-A165F` `NOT TESTED` — USB disconnected)**; exact vSRO 1.188 drop/karma formulas remain `UNKNOWN`. |
-| B13 | Job System (Trader/Hunter/Thief/Caravan) | `PARTIAL` | Complete | `0.5` | **NEW `sistem_job.js` LIVE** (`register`/`activate`/`cancel`/`leave`/`hostility`/`caravan.deposit`); `trade.*` NPC goods cart delivery pending. |
-| B14 | CTF / Arena / Survival / Scheduling | `COMPLETE` | Complete | `1.0` | `sistem_arena.js` UTC scheduler + 2-client WS E2E PASS; `guildboss.join` honest refusal. |
-| B15 | Rewards / Gold / Silk / Item Mall | `PARTIAL` | Complete | `0.5` | Mall, `WebCharChest`, atomic Market live; `borsa` mock hard-blocked; `silk.redeem` & real Silk gateway pending. |
+| System | Status | Evidence / Remaining |
+|---|---|---|
+| Normal attack / targeting | COMPLETE (server baseline) | Server-authoritative attack path; full device acceptance pending. |
+| Physical / magical damage | COMPLETE (server baseline) | Combat formulas and real skill definitions wired; exact vSRO parity constants may remain UNKNOWN. |
+| Skills / cooldowns / ranges / buffs | PARTIAL | Core handlers and Return Buff checks; full vSRO edge-case parity and all client FX bindings remain. |
+| HP / MP / death / revive | COMPLETE (server baseline) | Existing revive/death systems and validation. |
+| Movement speed / Hwan / Berserk | COMPLETE (server baseline) | Hwan 1.5x path previously validated; physical acceptance pending. |
+| Monsters / AI / aggro / respawn / drops | PARTIAL | Existing world/AI plus 305/305 mob assets activated; full spawn/drop balance parity remains. |
+| NPC dialogue / quests | PARTIAL | Quest persistence and NPC flows exist; localization and full quest parity remain. |
+| Level / EXP / SP | COMPLETE (server baseline) | SQL persistence path exists; balancing parity remains. |
+| Items / plus / blues / durability | PARTIAL | Plus/blue/astral exist; Steady/Immortal/durability wear and repair remain. |
+| Pets / grab / attack / mounts | PARTIAL | Existing systems plus 61/61 pet/mount assets activated; gameplay behavior coverage remains. |
+| Party / Guild / Union | PARTIAL | Party/Guild core exists; Union/Alliance/War/Tax/Guild Boss remain. |
+| PvP / PK / Karma | PARTIAL | Cape and PK/Karma server/client work exists; exact vSRO constants and v11 physical QA remain. |
+| Job (Trader/Hunter/Thief) | PARTIAL | Job registration/activation/hostility and caravan deposit exist; full goods purchase-to-delivery loop is Phase 40. |
+| Arena / CTF / Survival | PARTIAL | Scheduler and contracts validated; live multi-player device acceptance pending. |
+| Rewards / Gold / Silk / Mall | PARTIAL | Wallet/Mall/market foundations exist; real Silk gateway and redemption remain. |
 
-## Domain C — Backend / Protocol / Database (`15` systems)
+## C — Backend / Protocol / Database
 
-| # | System | JOBSRO Status | OpenSRO v1.150 | Score | Evidence / Notes |
-| --- | --- | --- | --- | --- | --- |
-| C1 | Authentication & Sessions | `PARTIAL` | Complete | `0.5` | `routes_auth.js` (`15/15` security tests); SMTP email recovery/captcha honest `503`. |
-| C2 | Account / Char / Shard Management | `COMPLETE` | Complete | `1.0` | SQL Server 2022 (`SRO_VT_ACCOUNT` 50 tbls, `SRO_VT_SHARD` 210 tbls, `SRO_WEB_GAME` 46 tbls + `WebCharJob`). |
-| C3 | WebSocket Protocol (`PROTO=10`) | `COMPLETE` | Complete (custom) | `1.0` | `139` IN / `133` OUT handlers; `maxPayload=256KiB` + `ws.on('error')` LIVE (`1009` verified). |
-| C4 | Zone & Channel Transfer | `COMPLETE` | Complete | `1.0` | `bolge.js` + `arenaZoneTransfer` (self entity + `girisKareleriYolla`). |
-| C5 | Character State Synchronization | `COMPLETE` | Complete | `1.0` | `10 Hz` tick loop + `modulKatkisi`. |
-| C6 | Entity Spawning & Despawning | `COMPLETE` | Complete | `1.0` | `world.js` + `887` profession nodes + Uniques. |
-| C7 | Combat Authority & Validation | `COMPLETE` | Complete | `1.0` | Server-authoritative; real `BECERI`/`GRUP` `getSkillDef` wired, out-of-range MP-burn fix, **Phase 30 Cape central auth & `nowFn()` consistency LIVE** (`test_pvp_real_2p.mjs` + `test_pvp_cape_complete.mjs` `15/15`). |
-| C8 | Inventory Transactions & Persistence | `COMPLETE` | Complete | `1.0` | `WebCharInventory` + `WebCharInventoryEk`. |
-| C9 | Economy & Wallet Transactions | `COMPLETE` | Complete | `1.0` | Market SQL tx escrow + Trade dup-slot/neg-gold/save hook + `borsa` no-mock guard. |
-| C10 | Mail / Storage / Guild / Party Persistence | `COMPLETE` | Complete | `1.0` | `sistem_banka-depo.js`, `sistem_lonca.js`, `sistem_parti.js` wired. |
-| C11 | Disconnect / Reconnect / Recovery | `COMPLETE` | Complete | `1.0` | `resumeToken` + `arenaDisconnect`/`arenaReconnect` + `pm2-root.service`. |
-| C12 | Concurrent Players & Race Conditions | `COMPLETE` | Complete | `1.0` | `test_load_stress.mjs`: `25` WS clients, `375` reqs, `0` errors, `p95=21.06ms`. |
-| C13 | SQL Consistency / Rollback / Migrations | `COMPLETE` | Complete | `1.0` | Auto-DDL + `test_p16_db_tx.mjs` PASS; note `SRO_VT_LOG` absent on instance. |
-| C14 | Rate Limits / Validation / Exploit Guard | `COMPLETE` | Complete | `1.0` | `hizKapisi`, fuzz guard, `maxPayload=256KiB`, `ws.on('error')`, `guard/*` staged. |
-| C15 | Logging / Monitoring / Error Handling | `COMPLETE` | Complete | `1.0` | `0 B` PM2 error log, `/health`, `/status`, `/api/v1/client/crash`. |
+| System | Status | Evidence / Remaining |
+|---|---|---|
+| Authentication / sessions | PARTIAL | Session flow exists; SMTP recovery/captcha integration pending. |
+| Account / character / shard | COMPLETE (current schema baseline) | SQL Server ACCOUNT/SHARD/WEB_GAME schemas. |
+| WebSocket protocol | COMPLETE (PROTO=10 baseline) | Existing JSON/WSS contracts; avoid breaking changes. |
+| Zone/channel transfer | COMPLETE (existing flows) | Existing zone transfer and arena transitions. |
+| Character state sync | COMPLETE (existing flows) | Tick/state sync exists; profiling remains. |
+| Entity spawn/despawn | PARTIAL | Runtime assets staged; production promotion of P38/P39 not performed. |
+| Combat authority / validation | COMPLETE (server baseline) | Server-side validation and PvP safeguards. |
+| Inventory transactions | PARTIAL | Core SQL persistence exists; delivery/alchemy/edge-case coverage remains. |
+| Economy / wallet transactions | PARTIAL | Market escrow and wallet foundations; Silk gateway/redemption remain. |
+| Mail / storage / guild / party persistence | PARTIAL | Existing core persistence; Union/War and complete guild features remain. |
+| Disconnect / reconnect / recovery | COMPLETE (existing flows) | Resume token and state recovery paths. |
+| Concurrency / race conditions | COMPLETE (reported test baseline) | 25 WS clients / 375 requests / zero errors in prior validation. |
+| SQL consistency / migrations | COMPLETE (existing test baseline) | Transaction compatibility tests; SRO_VT_LOG not required by current runtime. |
+| Rate limits / validation / exploit guard | PARTIAL | Existing guards; monitor-only security canary not promoted. |
+| Logging / monitoring | PARTIAL | Health/logging exists; tick metrics and broader observability remain. |
 
-## Domain D — Assets / Resource Pipeline (`7` systems)
+## D — Asset / Resource Pipeline
 
-| # | System | JOBSRO Status | OpenSRO v1.150 | Score | Evidence / Notes |
-| --- | --- | --- | --- | --- | --- |
-| D1 | `Data.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `86,657` total ledger rows: `29,947` agg + `16,135` active; `10,347` future + `29,915` convertible. |
-| D2 | `Media.pk2` Coverage | `PARTIAL` | Complete | `0.5` | Batch D (`1,430` `@2x` HD icons) live; Arabic/Magic Pop UI assets missing. |
-| D3 | `Map.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `5` provinces + `3` arenas + **`login_roc` (Roc Mountain)** live; `11` metadata-only special zones remain. |
-| D4 | `Particles.pk2` Coverage | `PARTIAL` | Complete | `0.5` | Native EFP/`.ban` deferred for ARM64 safety. |
-| D5 | `Music.pk2` Coverage | `PARTIAL` | Complete | `0.5` | `38/45` tracks integrated; `22` WAV headers fixed. |
-| D6 | PCK Manifests / Hashes / Compression | `COMPLETE` | Complete | `1.0` | **`11/11` live `e.gz` packs** (`1,044.46 MiB` raw / **`730.22 MiB` `e.gz`**, incl. `elsaidy_s6_login_roc.pck`). |
-| D7 | CDN Range / Cache / Retry / Resume | `COMPLETE` | Complete | `1.0` | HTTP `200`/`206`/SHA-256/no `Content-Encoding` verified; `content6.gd`. |
+| System | Status | Evidence / Remaining |
+|---|---|---|
+| Data.pk2 gameplay-required assets | COMPLETE (staging baseline) | 305/305 mobs, 250/251 NPCs, 61/61 pets/mounts; 826 merged modelmap keys. |
+| Media.pk2 textures / icons | COMPLETE for converted source set | 32,663 DDJ→PNG; 27 BMT references absent in source; five custom avatars absent. |
+| Map.pk2 zones | PARTIAL | Existing production zones and login Roc; special zones and final full-world acceptance remain. |
+| Particles / FX2 | COMPLETE for supported formats | 2,086 raw EFP present in live PCK baseline; 2,079 modern EFP parse in FX2; 7 obsolete EFP0000. |
+| Music.pk2 / SFX | COMPLETE conversion in staging | 45/45 music + 2,159/2,159 WAV converted; device acceptance and promotion pending. |
+| PCK build / manifest | COMPLETE | 11 live production PCKs; Phase 35–39 staging packs verified separately. |
+| CDN range / resume / hashes | COMPLETE (reported baseline) | HTTPS 200/206 and SHA verification in previous validation. |
 
-## Functional Completion Summary (Exact Count)
+## Interpretation
 
-| Status | Count | Share |
-| --- | --- | --- |
-| `COMPLETE` (`1.0`) | **30** | `60%` |
-| `PARTIAL` (`0.5`) | **19** | `38%` |
-| `MISSING` (`0.0`) | **1** (`A12` Arabic UI) | `2%` |
-| **Total Audited Systems** | **50** | **100%** |
-
-> **Weighted Functional Completion:** `(30 × 1.0 + 19 × 0.5 + 1 × 0.0) / 50` = **`39.5 / 50` = `79.0%`**  
-> *(Note: Strictly excluding physical `SM-A165F` validation, which remains `NOT TESTED` until ADB is attached. `A11` Magic Pop is `0` files inside `PARTIAL` Mall+Rewards.)*
+This matrix is a scope/status view, not a single percentage. Phase 39 closes the broad asset-conversion work for gameplay development; it does not close gameplay systems, production promotion, or physical QA. Exact vSRO mechanics not supported by evidence remain UNKNOWN.

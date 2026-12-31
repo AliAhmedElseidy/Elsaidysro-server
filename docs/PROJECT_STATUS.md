@@ -1,39 +1,56 @@
-# Project Status — 2026-12-30 (Master Completion Baseline)
+# JOBSRO — Current Project Status
 
-## Verified Live & Git State
-- **Backend:** Node.js `v20.20.2`, `PROTO=10` JSON/WSS, PM2 `sro-mobile` **PID `213345`** (`online`, `0` errors, **`pm2-root.service` enabled**).
-- **Active Fixes & Parity:** `sistem_pvp.js` (`5s` cape CD + `combat.hesaplaPvpHasari`), `sistem_market.js` (atomic SQL escrow), `sistem_opensro_parity.js` (**Hwan `1.5×` LIVE**), **`sistem_arena.js` (`CTF` `ctf_arena`, `Survival Colosseum`, `Sook CTF` — UTC scheduler + `event.list`/`queue`/`match`/`zone.init` APK v9 contract LIVE)**, and `sistem_borsa.js` (mock deposits hard-blocked).
-- **Staged Security (`gh_only=7`, NOT enabled on live):** `server/guard/*` (`ELSAIDY GUARD Phase B` monitor-only, `PASS`).
-- **Databases (SQL Server 2022):** `SRO_VT_ACCOUNT` (`50` tbls), `SRO_VT_SHARD` (`210` tbls), `SRO_WEB_GAME` (`47` tbls, incl. `WebCharJob`). (`SRO_VT_LOG` absent on this instance.)
-- **Automated Validation Suite:** `tools/run_jobsro_validation.py` → **`ALL_AUTOMATED_PASS`** (`14/14` Node/WS/Load/DB suites + `10/10` PCKs + `5/5` HTTPS + live `PROTO=10` WS + Godot `4.7.2` headless `10/10`).
-- **Live CDN PCKs:** **`11` immutable packs** (`1,040.74 MiB` raw / **`727.16 MiB` `e.gz`**, `30.13%` saved, `manifest.json` SHA-256 `58b60b430773639bcd1e974a75951f861adc61c558b0f594770866049706c145`).
-- ****Batch D (`LIVE`)**:** `elsaidy_s6_p25_hd_icons.pck` (`1,430` missing `@2x` HD icons, `10.65 MiB` / `10.06 MiB` `e.gz`, `10/10` mount verified).
-- **Android Client (`APK v9`, UNCHANGED):** `JOBSRO_ELSAIDY_TEST_v9.apk` (`v0.9.0+9`, `org.elsaidy.sro.jobsro.test`, SHA-256 `37494f046fa272c6174f21cccd81007322f6412d8b7440973c6f8e13125de64b`). Physical `SM-A165F` test (Phase 28): **PASS** (`Android 17`, Vulkan `Mali-G57 MC2`, `10/10` packs `1,491 ms`, `31–34 FPS`, `1.70 GB` PSS, `0` crashes, `error_log=0 B`). See [SAMSUNG_A16_PHYSICAL_QA.md](reports/PHASE28_SM_A165F/SAMSUNG_A16_PHYSICAL_QA.md).
-- **OpenSRO Reference (`/opt/opensro/repo/`, UNTOUCHED):** commit `621bf13`, **`AGPL-3.0-or-later`** (clean-room reference only; zero AGPL code copied).
-- **VPS Disk:** `/dev/sda1` `95%` used (`~9.7G` free) — urgent owner relief needed.
+> **Snapshot:** 2026-12-31 · **Last completed phase:** 39 · **Server documentation baseline:** `3bffaef` · **Client baseline:** APK v11 / `PROTO=10`.
 
-See [Master Backlog & Report](reports/MASTER_COMPLETION/MASTER_COMPLETION_BACKLOG_AND_REPORT.md), [OpenSRO/vSRO Matrix](reports/MASTER_COMPLETION/OPENSRO_VSRO_JOBSRO_COMPARISON.md), and [vSRO Asset Ledger](reports/MASTER_COMPLETION/VSRO_1188_ASSET_LEDGER_SUMMARY.md).
-- **Arena / CTF Scheduler & Contract Fix:** [ARENA_CTF_SCHEDULER_FIX_REPORT.md](reports/MASTER_COMPLETION/ARENA_CTF_SCHEDULER_FIX_REPORT.md) (`ALL_AUTOMATED_PASS`, rollback `/opt/JOBSRO_STAGING/backups/arena_sched_20261230_202751/rollback.sh`).
-- **Master Audit & P0/P1 Hardening (2026-12-30):** `sistem_job.js` + `maxPayload=256KiB`/`ws.on(error)` + `sistem_pvp.js` fail-closed + `sistem_ticaret.js` guards/save hook + `guildboss.join` refusal + honest `503` auth email/captcha routes (`PID 213345`, `13/13` `ALL_AUTOMATED_PASS`, rollback `/opt/JOBSRO_STAGING/backups/master_p0p1_20261230_210754/rollback.sh`). Docs: [MASTER_FEATURE_MATRIX.md](MASTER_FEATURE_MATRIX.md), [OPEN-SRO_COMPARISON.md](OPEN-SRO_COMPARISON.md), [MASTER_TEST_RESULTS.md](MASTER_TEST_RESULTS.md).
-- **Baseline Continuation (2026-12-31):** Real `getSkillDef` (`BECERI`/`GRUP`) wired into `sistem_pvp.js`, out-of-range MP-burn bug fixed (`test_pvp_real_2p.mjs` PASS, `14/14` `ALL_AUTOMATED_PASS`), `login_roc` root cause confirmed (raw Map.pk2 `188–190×100–102` exists; pack not built yet), `High` graphics verified active on `SM-A165F` (`preset_index=2`, `31–34 FPS`, `1.70 GB` PSS). Rollback: `/opt/JOBSRO_STAGING/backups/pvp_skills_20261230_221634/rollback.sh`.
-- **Additive `login_roc` (Roc Mountain) Pack LIVE (2026-12-31):** `elsaidy_s6_login_roc.pck` (`3.72 MiB` / `3.06 MiB` `e.gz`, `50` clean entries, `826` real statics, `8/8` `rok_*.glb`, `envId=25`, `9`-layer `ETC2+S3TC` array). **`11` live packs**, `manifest.json` `58b60b430773639b...`, rollback `/opt/JOBSRO_STAGING/backups/login_roc_prod_20261230_223240/rollback.sh`. Physical `SM-A165F` test of `login_roc`: **NOT TESTED** (USB disconnected).
+## Executive Status
 
-- **Phase 30 — PvP Cape Audit, Compatibility & Completion LIVE (2026-12-30 UTC):** Hardened `sistem_pvp.js` + `server.js` (`switchLocked` + `10s` combat lock + Duel/Arena/dead locks, atomic `pvp.cape.revive`, `normCape` in `canPvpHit`, spoofed colour reject, lethal `job` kill, disconnect/zone cleanup, `nowFn()` consistency). `PID 357136` `online`, `error_log=0 B`, **`15/15` `ALL_AUTOMATED_PASS`** (incl. `test_pvp_cape_complete.mjs` `15/15` & `test_p16_compat.mjs` `15/15`), rollback `/opt/JOBSRO_STAGING/backups/phase30_pvp_cape_20261230_225001/rollback.sh`. Physical `SM-A165F` Cape test: **`NOT TESTED`** (USB disconnected).
+| Area | Status | Evidence / qualification |
+|---|---|---|
+| Asset conversion pipeline | **COMPLETE for gameplay-required baseline** | Phases 35–39; 16/16 combined staging PCK mount smoke; runtime activation and OpenGL visual QA. |
+| Production asset delivery | **11 live PCKs** | Phase 35–39 packs are staging-only and have not been promoted. |
+| Android client | **APK v11 baseline** | Phase 38 loader patch remains isolated; no APK v12 build. |
+| Server protocol | **PROTO=10** | Preserve compatibility; no protocol bump in asset phases. |
+| Physical Samsung A16 QA | **NOT TESTED for v11 / Phase 35–39 additions** | USB disconnected at Phase 39; Phase 28 v9 baseline was previously tested. |
+| Gameplay programming | **NEXT** | Start with Job Goods Caravan Delivery vertical slice (Phase 40 plan). |
+| OpenSRO | **READ-ONLY** | Do not modify its deployment, DB, or copy AGPL code. |
 
-- **Phase 31 — Open-World PK & Karma Server LIVE (2026-12-30 UTC):** Added `server/pk_store.js` (`SRO_WEB_GAME.dbo.WebCharPK`), extended `server/sistem_pvp.js` (`pvp.pk.*`, murderer state, self-defense, safe-zone/level protection, UTC daily reset, death relief, priority compat with Cape/Duel/Arena/Job), and wired murderer restrictions (`err.pvp.murderer_portal`, `err.pvp.murderer_stall`, `err.autowalk.murderer`). `PID 374438` `online`, `error_log=0 B`, **`16/16` `ALL_AUTOMATED_PASS`** (`test_pk_karma_complete.mjs` `16/16` + `test_pvp_cape_complete.mjs` `15/15`), rollback `/opt/JOBSRO_STAGING/backups/phase31_pk_karma_20261230_230043/rollback.sh`. `APK v9` UI/purple-name wiring pending `APK v10`; physical `SM-A165F`: **`NOT TESTED`** (USB disconnected).
+## Production Baseline (historically reported; not changed by Phases 35–39)
 
-- **Phase 32 — APK v10 PK & Karma Client LIVE (2026-12-30 UTC):** Published `JOBSRO_ELSAIDY_TEST_v10.apk` (`0.10.0`, `versionCode=10`, `34.02 MiB`, SHA-256 `c63520c7d40748c24f43e89c1c4e4fdaabbdf5d68290c9156445a89e9003a85b`, cert matches `v9`!) as `Latest` on https://hag.elsaidy.org/download (`v9` preserved as `Previous`). Godot headless `7/7 PASS`. Physical `SM-A165F`: **`NOT TESTED`** (USB disconnected).
+- Backend: Node.js 20.20.2, JSON/WSS `PROTO=10`, PM2 service `sro-mobile`.
+- API: `https://hag.elsaidy.org/api/v1/*`; WebSocket: `wss://hag.elsaidy.org/ws`.
+- SQL Server 2022: `SRO_VT_ACCOUNT`, `SRO_VT_SHARD`, `SRO_WEB_GAME`.
+- Current runtime does not require `SRO_VT_LOG` according to the Phase 34 SQL/code audit.
+- APK v11 is the reported production release; no v12 was built in Phases 35–39.
+- CDN production manifest contains 11 live PCKs. Do not count staging packs as live.
 
-- **Phase 33 — Login Roc Lifecycle + Return Buff Confirmation + APK v11 LIVE (2026-12-31 UTC):** Published `JOBSRO_ELSAIDY_TEST_v11.apk` (`0.11.0+11`, `34.02 MiB`, `364bc360...`, cert matches `v9/v10`) **before** deploying `sistem_beceri.js`, `sistem_donus-isinlanma.js`, `sistem_opensro_parity.js` (`PID 1259934`, `error_log=0 B`, rollback `/opt/JOBSRO_STAGING/backups/phase33_return_buff_20261231_100801/rollback.sh`). **`17/17` `ALL_AUTOMATED_PASS`** + Godot lifecycle `3/3 PASS`. Physical `SM-A165F`: **`NOT TESTED`**.
+## Asset Pipeline — Phase 35 to Phase 39
 
-- **Phase 34 Master Documentation Suite (2026-12-31):** Central index at [PROJECT_MASTER_INDEX.md](PROJECT_MASTER_INDEX.md) · `APK v11` (`0.11.0+11`) LIVE · Server `PID 1259934` (`3a78227`) · `11` live PCKs · `SRO_VT_LOG` confirmed **NOT REQUIRED**.
+- Textures: 32,663 DDJ conversions; 27 BMT references remain genuinely absent from the vSRO 1.188 source set (11,321/11,348 resolved).
+- Audio: 45/45 Music tracks and 2,159/2,159 WAV assets converted in staging.
+- 3D: 17,086/17,086 BMS converted; 3,665/3,666 BAN converted; 70/70 CPD; 807/811 BSK; 2,079/2,086 modern EFP formats parse in the native FX2 reader. The 12 residual JMXV files are empty/obsolete/legacy and unreferenced.
+- Runtime entity coverage: 305/305 mobs, 250/251 NPCs (one empty BSR), 61/61 pets/mounts activated across live baseline plus Phase 38/39 staging extensions.
+- Equipment: 2,472/2,477 item visuals; male/female armor and avatar representative sets visually verified.
+- Dependency gaps: 27 absent BMT texture refs and 48 absent BMS refs; 5 custom avatars are not present in source PK2.
+- Phase 39 final QA: 16/16 combined PCKs mounted, 826 merged modelmap keys, zero fallback capsules in tested entities, node delta zero. Three OpenGL 4.5 screenshots inspected. The Jangan test scene used a ground fallback; do not describe that particular Phase 39 scene as a complete terrain verification.
+- All Phase 35–39 outputs remain staging artifacts. The Phase 38 `entity.gd` patch is isolated and not applied to Android main.
 
-- **Phase 35 PK2 Conversion Pipeline (Staging ONLY, 2026-12-31):** **`100%`** `.ddj→.png` (`32,663/32,663`, incl. `689` `DXT2`), **`100%`** `Music.pk2` (`45/45`) & `prim/snd` WAV (`2,159/2,159`), `.bmt` (`3,133`) & `.bsr` (`5,563`) graphs (`99.67%` refs resolved), staging `elsaidy_s6_p35_audio_ui_ext.pck` (`1,179` files, `118.92 MiB` / `100.43 MiB` `e.gz`, Godot `12/12` mount PASS). Production & `APK v11` untouched. See [PHASE_35_REPORT.md](phases/phase-35/PHASE_35_REPORT.md).
+## Gameplay Systems — Next Work
 
-- **Phase 36 JMXV 3D Conversion Pipeline (Staging ONLY, 2026-12-31):** **`23,691/23,719` (`99.88%`)** converted via pure-Python `tools/p36_jmxv_pipeline.py` (`100%` of `JMXVBMS 0110` incl. `4,062` `TEXCOORD_1` lightmaps, `583` BSK world poses recomputed, `7,152` unique PNG refs reused). Godot `4.7.2`: `5/5` sample + `24/24` batch + `13/13` PCK mount PASS. Staging `elsaidy_s6_p36_jmxv_3d.pck` (`23,703` files, `585.16 MiB` / `180.03 MiB` `e.gz`, `69.23%` saved). Production & `APK v11` untouched. See [PHASE_36_REPORT.md](phases/phase-36/PHASE_36_REPORT.md).
+1. **Phase 40:** Job Goods Caravan Delivery (`trade.*`, goods purchase, cargo, delivery/unload, reward settlement), built on existing `sistem_job.js` and SQL transaction patterns.
+2. Party/Guild completion: Union/Alliance, Guild War, Tax, Guild Boss.
+3. Items/economy: durability/repair, Steady/Immortal, Alchemy and transaction safety.
+4. Missing features: Magic Pop, Devil activation/ignore, Avatar Bless, loadouts.
+5. Auth integrations: SMTP email recovery and captcha provider.
+6. Localization: full Arabic RTL and remaining Turkish strings.
+7. Additional zones and non-blocking source assets only when required by gameplay.
 
-- **Phase 37 Asset Integration & Visual QA (Staging ONLY, 2026-12-31):** Closed all `16` recoverable gaps (`23,707/23,719 = 99.95%` JMXV; `.bms` **`100.00%`**). Live `fx2` EFP audit: **`2,086/2,086`** already in 11 live PCKs (`2,079/2,079` `0010..0013` parse OK). Verified **8 real OpenGL 4.5 (`llvmpipe`) PNG scenes** (`7/8` PASS, `1/8` sub-mesh partial) and staging `elsaidy_s6_p37_integrated_assets.pck` (`32` files, `7.26 MiB` / `6.55 MiB` `e.gz`, **`14/14`** mounted). Production & `APK v11` untouched. See [PHASE_37_REPORT.md](phases/phase-37/PHASE_37_REPORT.md).
+## Validation Baseline
 
-- **Phase 38 Runtime Asset Activation (Staging ONLY, 2026-12-31):** Live runtime audit (`154/154` mobs, `13/13` NPCs, `2,472/2,477` items, `2,086/2,086` EFPs) + minimal `entity_gd_p38_runtime.patch` (`main` pristine) + **`23` brand-new animated mobs/NPCs/mounts** (`elsaidy_s6_p38_runtime_activation.pck`, `9.21 MiB` / `7.50 MiB` `e.gz`, **`15/15`** mounted). Real `EntityScript` OpenGL 4.5 QA: **`4/4` PASS**, `0` capsules, **`nodes_delta=0`**, warm spawn `1.1–2.9 ms`. Production & `APK v11` untouched. See [PHASE_38_REPORT.md](phases/phase-38/PHASE_38_REPORT.md).
+- Last reported comprehensive server validation: 17/17 automated groups PASS (Phase 33 report; not rerun by Phase 39).
+- Phase 39 staging runtime QA: 16/16 PCKs mounted; armor/equipment, representative entities, FX2, and screenshots PASS as documented.
+- Samsung SM-A165F: APK v9 Phase 28 baseline previously passed; APK v11 and all Phase 35–39 additions remain NOT TESTED on device.
+- GitHub Actions cloud auto-publish was previously NOT RUN pending owner secrets; direct release publisher was used for v11.
 
-- **Phase 39 Asset Coverage Completion (Staging ONLY, 2026-12-31) — Decision: A (`ASSET PIPELINE COMPLETE`):** Activated **`386/387`** remaining BSRs (`616/617 = 99.84%` mob/NPC/cos coverage), BMT tex refs `99.76%`, staging `elsaidy_s6_p39_remaining_entities.pck` (`374` files, `196.61 MiB` / `161.81 MiB` `e.gz`, **`16/16`** mounted, `826` merged keys, `nodes_delta=0`). Full real armor QA: **`8/8` male + `7/7` female + `4/4` avatar PASS**. `SM-A165F`: `NOT TESTED`. Prod & `APK v11` untouched. See [PHASE_39_REPORT.md](phases/phase-39/PHASE_39_REPORT.md).
+## Safety
+
+No production deployment, APK rebuild, PM2 restart, DB mutation, live CDN PCK replacement, or OpenSRO modification was performed in Phases 35–39 or this documentation update. No asset binaries, secrets, private player data, or signing keys belong in public GitHub.

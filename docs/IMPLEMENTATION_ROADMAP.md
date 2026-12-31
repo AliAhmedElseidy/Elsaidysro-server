@@ -1,35 +1,55 @@
-# JOBSRO — Prioritized Implementation Roadmap (`P0 → P3`)
+# JOBSRO — Gameplay-First Implementation Roadmap
 
-> **Last Verified:** 2026-12-31 · **Repos:** Server `3a78227` · Android `6090600` · Releases `7939571` · **OpenSRO Ref:** `621bf13` (AGPL-3.0-or-later, read-only) · **Client:** APK v11 (0.11.0, versionCode=11, org.elsaidy.sro.jobsro.test, PROTO=10)
+> **Updated:** 2026-12-31 · **Asset decision:** Phase 39 = ASSET PIPELINE COMPLETE for gameplay-required baseline · **Client baseline:** APK v11 / `PROTO=10`.
 
+## Operating Decision
 
-Audit findings are strictly separated from completed fixes. No item is marked complete without automated or device evidence.
+Freeze broad PK2 conversion. Use converted assets as needed, but do not create another general-purpose asset phase. Residual missing source refs, empty legacy files, absent custom avatars, special zones, and physical-device QA are tracked as bounded follow-ups—not reasons to delay gameplay programming.
 
-## `P0` — Critical Player Journeys & Data Integrity
-1. **Physical `SM-A165F` Acceptance for `APK v11`** *(Depends on: USB device)*
-   - Verify `login_roc` across Login/Select/Create, `+plus`/Devil preview, `return_confirm.gd` (Hwan/Dance/Wall), PK/Karma EN/AR UI, `#FF58FE` purple names, and Phase 30 Cape compat.
-2. **VPS Disk Relief** *(Depends on: owner approval — do NOT auto-delete)*
-   - `/dev/sda1` is ~`96%` used; owner-approved archival of redundant staging/old backups needed.
-3. **`char 3` `MaxStack=1` Inventory Cleanup** *(Depends on: owner approval)*
-   - Stops backup-spill log noise every `10s`.
+## P0 — Safe Engineering Baseline
 
-## `P1` — Core Silkroad Gameplay Systems
-1. **Job Goods Caravan Delivery (`trade.*` + `cargo.unload`)** *(Depends on: `sistem_job.js`)*
-   - Trader buy/transport/sell, Hunter escort, Thief hijack/fence, SQL persistence.
-2. **Ordinary `return_scroll` Item + Debuff Return Policy Audit** *(Depends on: `items.json` + vSRO audit)*
-3. **Owner GitHub Secrets Setup** *(Depends on: repo owner)*
-   - Enables hands-free cloud auto-publish in `Elsaidysro-android/.github/workflows/android-build.yml`.
-4. **Auth Email / Captcha SMTP Integration** *(Depends on: SMTP credentials)*
+1. **Phase 40 preflight:** inspect current `sistem_job.js`, `sistem_ticaret.js`, client job/trade UI, SQL tables, protocol handlers, and existing tests. Reuse current architecture; do not rewrite working systems.
+2. **Transaction and ownership invariants:** define server-authoritative cargo ownership, gold/item movement, delivery idempotency, disconnect recovery, and rollback.
+3. **Physical APK v11 acceptance:** when Samsung SM-A165F reconnects, validate v11 and capture current FPS/memory/crash baseline. This is QA, not a blocker to server-side staging work.
+4. **VPS disk relief:** owner-approved only. No automatic cleanup, deletion, compression, or backup rotation.
 
-## `P2` — Complete Original Assets, Visuals, Animations & Effects
-1. **Batch E (`fx` & `Music.pk2`):** Convert `26` missing `[fx]` JSONs + `roc_smoke.json` + remaining `7` OGG tracks.
-2. **Batch F (Models/Equipment/Mobs):** *(Phase 36 staging pipeline DONE: `17,072/17,086` `.bms` → `.glb`, `807/811` `.bsk`, `70/70` `.cpd`; Phase 37 closed 14/14 BMS 0109 + 12 BSR assemblies + OpenGL 4.5 QA; Phase 38 staging runtime activation DONE (`entity_gd_p38_runtime.patch` + `23` animated mobs/NPCs/mounts verified `15/15`); Phase 39 COMPLETE: 616/617 mob/NPC/cos activated (`16/16` PCKs, `826` keys, Decision A); prod promotion pending owner approval)* Integrate remaining `1,317` `Data.pk2` stems cleanly (additive PCK).
-3. **Batch G (Skeleton-Verified `.ban` Animations):** *(Phase 36 staging pipeline DONE: `3,663/3,666` `.ban` parsed; runtime binding pending)* Expand clips beyond `["idle","walk"]` (e.g., `eu_tstaff08_gold`).
-4. **Batch H (Remaining Zones & `charsel_*`):** Convert `12` metadata-only special zones where full source data exists.
-5. **Guild Union / War / Boss & Economy/Alchemy Polish:** `steady`/`immortal`, durability wear, Magic Pop, `_InventoryForAvatar`.
+## P1 — Core Gameplay Vertical Slices
 
-## `P3` — Advanced Systems, Localization & Performance
-1. **Full-Game Arabic UI & RTL Fonts** (beyond Phase 32 PvP/PK window; translate TR quest strings).
-2. **Tick Duration Histogram & Guard Phase B Canary Activation.**
-3. **Headless Test Orphan Cleanup** (reduce `p33_godot_lifecycle_test.gd` harness `orphans=7.0` to `0`).
-4. **Optional `SRO_VT_LOG` Provisioning** *(only if legacy vSRO binary servers are ever connected).*
+1. **Phase 40 — Job Goods Caravan Delivery (first implementation target):**
+   - Trader purchases job goods from designated NPCs using server-authoritative prices/limits.
+   - Cargo is represented and persisted independently from ordinary inventory where required.
+   - Caravan transport and delivery/unload are validated server-side.
+   - Hunter escort and Thief hostility/hijack/fence paths reuse existing Job state and combat rules.
+   - Reward settlement is atomic and idempotent; disconnect/reconnect cannot duplicate cargo, gold, or rewards.
+   - Client UI exposes only server-confirmed state.
+   - Use exact vSRO 1.188 behavior where evidence exists; mark unknown rates/constants instead of inventing them.
+2. **Union / Alliance:** membership, permissions, persistence, and cross-guild relationships.
+3. **Guild War / Tax / Guild Boss:** match lifecycle, rewards, cooldowns, and anti-duplication.
+4. **Alchemy / Durability:** Steady, Immortal, durability wear, repair and failure behavior.
+5. **Economy completeness:** Silk redemption and real payment gateway only after provider and accounting contracts are approved.
+
+## P2 — Missing Feature Families
+
+- Magic Pop, Devil activation/ignore, Avatar Bless, inventory loadouts.
+- SMTP email recovery and captcha integration (requires owner-provided provider credentials; never commit secrets).
+- Full Arabic translation and RTL font/layout pass; translate remaining Turkish quest strings.
+- Additional special zones only where complete source geometry and gameplay requirements exist.
+- Device QA for new staging assets before any CDN/APK promotion.
+
+## P3 — Quality, Performance & Operations
+
+- Tick-duration histogram and lightweight performance telemetry.
+- Resolve test-harness orphan warnings.
+- Guard Phase B canary only after explicit review and rollback readiness.
+- Optimize Android memory/texture streaming based on physical measurements.
+- Stage-to-production promotion of Phase 35–39 assets only after Android patch review, device QA, backup, manifest validation, and explicit owner approval.
+
+## Definition of Done for Every Gameplay System
+
+- Written behavior contract and known/unknown vSRO parity notes.
+- Server-authoritative validation and SQL transaction/persistence design.
+- Client request/response contract using existing `PROTO=10` unless a justified protocol change is approved.
+- Positive, negative, replay, race, disconnect/reconnect, and two-player tests as applicable.
+- Client UI integration and honest error states.
+- Staging-only deployment/test first; production only with backup and rollback.
+- Phase report + index/status/changelog/roadmap updates pushed to GitHub.
