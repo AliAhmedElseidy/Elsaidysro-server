@@ -55,3 +55,5 @@ Freeze broad PK2 conversion. Use converted assets as needed, but do not create a
 - Phase report + index/status/changelog/roadmap updates pushed to GitHub.
 
 - **Phase 40 Production Asset Release (`DONE`, 2026-12-31):** All 5 additive packs (`P35`–`P39`) deployed live (`16` PCKs) + `APK v12` (`0.12.0+12`) published (`55bfb5a` / `07ab579`).
+
+- **Phase 40 Hotfix — Android Auto-Updater (`COMPLETE` in `PRODUCTION`, 2026-12-31):** Fixed `boot.gd:51` `staging` `HTTP 404` bug, shipped `APK v13` (`0.13.0+13`, `2cc89fc`, `Releases fc9f49d`), preserved `v12` rollback. Remaining gate: physical `SM-A165F` verification (`NOT TESTED`, USB disconnected).

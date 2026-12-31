@@ -77,3 +77,9 @@ Scoring meanings: COMPLETE = implementation and evidence exist for the stated sc
 ## Interpretation
 
 This matrix is a scope/status view, not a single percentage. Phase 39 closes the broad asset-conversion work for gameplay development; it does not close gameplay systems, production promotion, or physical QA. Exact vSRO mechanics not supported by evidence remain UNKNOWN.
+
+## Phase 40 Hotfix Update (2026-12-31)
+| System / Feature | Status | Evidence / Qualification |
+|---|---|---|
+| Android asset auto-updater (`boot.gd`, `content6.gd`) | **COMPLETE (automated) / NOT TESTED (device)** | `PRODUCTION` in `APK v13` (`0.13.0+13`, `2cc89fc`); `channel=production` under debug builds, `16` live packs, `missing=5` (`478,483,862 B`), `P37` full HTTPS download + `P38` `Range 206` resume + SHA-256 + mount **PASS** in Godot `4.7.2` headless. `SM-A165F` physical QA `NOT TESTED` (USB disconnected). |
+| Production CDN manifest & PCK delivery (`16` packs) | **COMPLETE (`PRODUCTION`)** | `elsaidy-s6-fullworld-p40`, SHA `30b22a7f...`, `HTTP 200` + `Range 206` verified; `APK v12` preserved for rollback. |
